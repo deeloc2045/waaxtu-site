@@ -1,7 +1,11 @@
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
+import dns from 'node:dns';
 import dotenv from 'dotenv';
+
+// Prefer IPv4 in Docker/Coolify containers to prevent SMTP IPv6 connection timeouts
+dns.setDefaultResultOrder('ipv4first');
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 import { createServer as createViteServer } from 'vite';
