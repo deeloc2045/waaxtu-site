@@ -99,19 +99,19 @@ export const Footer: React.FC<FooterProps> = ({
                 href="https://www.instagram.com/waaxtu_senegal/"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Rejoindre Waaxtu sur Instagram"
+                aria-label="Rejoindre Waaxtu sur Instagram (@waaxtu_senegal)"
                 className="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 px-3 py-1.5 rounded-lg font-bold hover:text-orange-400 transition-colors"
               >
-                Instagram
+                Instagram (@waaxtu_senegal)
               </a>
               <a
                 href="https://www.facebook.com/profile.php?id=61591507936294"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Rejoindre Waaxtu sur Facebook"
+                aria-label="Rejoindre Waaxtu sur Facebook (@waaxtu sénégal)"
                 className="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 px-3 py-1.5 rounded-lg font-bold hover:text-orange-400 transition-colors"
               >
-                Facebook
+                Facebook (@waaxtu sénégal)
               </a>
               <a
                 href="https://wa.me/221760271939"
