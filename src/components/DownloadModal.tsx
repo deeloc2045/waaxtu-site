@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Smartphone, QrCode, CheckCircle2, Send, ShieldCheck, Download, Database, RefreshCw, Settings, FileCheck, ShieldAlert, Globe, ExternalLink } from 'lucide-react';
+import { X, Smartphone, CheckCircle2, ShieldCheck, Download, Database, RefreshCw, Globe, ExternalLink } from 'lucide-react';
 import { subscribeToApkInfo, trackApkDownload, updateApkReleaseInfo, ApkReleaseInfo, DEFAULT_APK_RELEASE, ADMIN_UID, PROJECT_NAME } from '../lib/supabase';
 import { useSEO } from '../hooks/useSEO';
 import { useToast } from '../contexts/ToastContext';
@@ -18,12 +18,9 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
     isActive: isOpen
   });
 
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [smsSent, setSmsSent] = useState(false);
   const [apkInfo, setApkInfo] = useState<ApkReleaseInfo>(DEFAULT_APK_RELEASE);
   const [downloading, setDownloading] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
-  const [showAdminPanel, setShowAdminPanel] = useState(false);
   const { toast } = useToast();
   
   // Admin form state
@@ -46,18 +43,6 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
   }, [isOpen]);
 
   if (!isOpen) return null;
-
-  const handleSendSms = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (phoneNumber.trim().length >= 8) {
-      setSmsSent(true);
-      toast('Lien envoyé par SMS !');
-      setTimeout(() => {
-        setSmsSent(false);
-        setPhoneNumber('');
-      }, 5000);
-    }
-  };
 
   const handleDirectApkDownload = async () => {
     setDownloading(true);
@@ -127,12 +112,12 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in overflow-y-auto">
       <div 
         role="dialog" 
         aria-modal="true" 
         aria-labelledby="download-modal-title"
-        className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative border border-slate-200 overflow-hidden text-slate-900 my-8 max-h-[90vh] overflow-y-auto"
+        className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl relative border border-slate-200 overflow-hidden text-slate-900 my-auto"
       >
         
         {/* Close Button */}
@@ -173,7 +158,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Main Content */}
-        <div className="py-5 space-y-5">
+        <div className="py-4 space-y-4">
           {/* Web App Direct Redirect Box (waaxtu-immo.org) */}
           <div className="bg-gradient-to-br from-emerald-900 to-slate-900 text-white p-5 rounded-2xl shadow-lg border border-emerald-500/30 relative overflow-hidden space-y-3">
             <div className="flex items-start justify-between gap-3">
@@ -304,42 +289,6 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
               </p>
             </div>
           </div>
-
-          {/* Send SMS Link Option */}
-          <form onSubmit={handleSendSms} className="space-y-2">
-            <label className="text-xs font-bold text-slate-800 block">
-              Recevoir le lien d'installation par SMS (+221) :
-            </label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
-                  +221
-                </span>
-                <input
-                  type="tel"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  placeholder="77 123 45 67"
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 pl-14 pr-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-              <button
-                type="submit"
-                className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md flex items-center gap-1 shrink-0 cursor-pointer"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>Envoyer</span>
-              </button>
-            </div>
-
-            {smsSent && (
-              <div className="p-2.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Lien de téléchargement envoyé par SMS au +221 {phoneNumber} !</span>
-              </div>
-            )}
-          </form>
-
         </div>
 
         {/* Modal Footer */}
