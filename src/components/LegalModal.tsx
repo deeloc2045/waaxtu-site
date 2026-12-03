@@ -28,13 +28,13 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, initial
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-start sm:items-center justify-center p-4 overflow-y-auto">
       <div 
         className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
         onClick={onClose}
       />
       
-      <div className="relative bg-white w-full max-w-3xl max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-scale-up" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title">
+      <div className="relative bg-white w-full max-w-3xl rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-scale-up my-auto" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title">
         {/* Header */}
         <div className="px-6 pt-4 border-b border-slate-100 flex flex-col shrink-0 sticky top-0 bg-white z-10">
           <div className="flex items-center justify-between mb-4">
@@ -98,7 +98,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, initial
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-6 overflow-y-auto bg-slate-50">
+        <div className="p-6 bg-slate-50">
           <div className="space-y-8 text-sm text-slate-700">
 
             {activeTab === 'legal' && (

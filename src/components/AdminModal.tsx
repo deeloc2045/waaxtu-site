@@ -394,8 +394,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-      <div className={`bg-white rounded-3xl ${activeTab === 'ads' || activeTab === 'seo' ? 'max-w-4xl' : 'max-w-2xl'} w-full p-6 sm:p-8 shadow-2xl relative border border-slate-200 text-slate-900 max-h-[90vh] overflow-y-auto transition-all`}>
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in overflow-y-auto">
+      <div className={`bg-white rounded-3xl ${activeTab === 'ads' || activeTab === 'seo' ? 'max-w-4xl' : 'max-w-2xl'} w-full p-6 sm:p-8 shadow-2xl relative border border-slate-200 text-slate-900 my-auto transition-all`}>
         
         {/* Close Button */}
         <button

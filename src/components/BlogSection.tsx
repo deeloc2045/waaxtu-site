@@ -310,8 +310,8 @@ export function BlogSection({ currentLang = 'fr' }: BlogSectionProps) {
 
       {/* Full Article Reader Modal */}
       {selectedArticle && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="bg-white text-slate-900 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative border border-slate-200 p-6 sm:p-10">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in overflow-y-auto">
+          <div className="bg-white text-slate-900 rounded-3xl max-w-3xl w-full shadow-2xl relative border border-slate-200 p-6 sm:p-10 my-auto">
             {/* Close Button */}
             <button
               onClick={() => setSelectedArticle(null)}
