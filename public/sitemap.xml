@@ -1,151 +1,169 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://waaxtu-immo.org/</loc>
+    <loc>https://waaxtu-app.online/</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/accueil</loc>
+    <loc>https://waaxtu-app.online/accueil</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/pourquoi-waaxtu</loc>
+    <loc>https://waaxtu-app.online/pourquoi-waaxtu</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/comment-ca-marche</loc>
+    <loc>https://waaxtu-app.online/comment-ca-marche</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/espace-proprietaire</loc>
+    <loc>https://waaxtu-app.online/espace-proprietaire</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/blog-immobilier</loc>
+    <loc>https://waaxtu-app.online/blog-immobilier</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/temoignages-clients</loc>
+    <loc>https://waaxtu-app.online/temoignages-clients</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/partenariat</loc>
+    <loc>https://waaxtu-app.online/partenariat</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/faq-immobilier-senegal</loc>
+    <loc>https://waaxtu-app.online/faq-immobilier-senegal</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/villes/dakar</loc>
+    <loc>https://waaxtu-app.online/mentions-legales</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://waaxtu-app.online/politique-de-confidentialite</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://waaxtu-app.online/conditions-utilisation</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://waaxtu-app.online/villes/dakar</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/villes/saly</loc>
+    <loc>https://waaxtu-app.online/villes/saly</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/villes/thies</loc>
+    <loc>https://waaxtu-app.online/villes/thies</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/villes/almadies</loc>
+    <loc>https://waaxtu-app.online/villes/almadies</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/villes/mermoz</loc>
+    <loc>https://waaxtu-app.online/villes/mermoz</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/villes/ngor</loc>
+    <loc>https://waaxtu-app.online/villes/ngor</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/villes/plateau</loc>
+    <loc>https://waaxtu-app.online/villes/plateau</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/villes/yoff</loc>
+    <loc>https://waaxtu-app.online/villes/yoff</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/location/studio-meuble-heure-dakar</loc>
+    <loc>https://waaxtu-app.online/location/studio-meuble-heure-dakar</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/location/chambre-privee-discrete</loc>
+    <loc>https://waaxtu-app.online/location/chambre-privee-discrete</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/location/appartement-courte-duree-saly</loc>
+    <loc>https://waaxtu-app.online/location/appartement-courte-duree-saly</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/location/sejour-transit-aeroport-dakar</loc>
+    <loc>https://waaxtu-app.online/location/sejour-transit-aeroport-dakar</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/guide/comment-louer-logement-heure-senegal</loc>
+    <loc>https://waaxtu-app.online/guide/comment-louer-logement-heure-senegal</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/guide/tarifs-location-courte-duree-dakar</loc>
+    <loc>https://waaxtu-app.online/guide/tarifs-location-courte-duree-dakar</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/guide/securite-discretion-location-heure</loc>
+    <loc>https://waaxtu-app.online/guide/securite-discretion-location-heure</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
   <url>
-    <loc>https://waaxtu-immo.org/guide/devenir-hote-rentabiliser-logement-dakar</loc>
+    <loc>https://waaxtu-app.online/guide/devenir-hote-rentabiliser-logement-dakar</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>

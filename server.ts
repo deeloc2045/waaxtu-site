@@ -89,13 +89,31 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-// Dynamic XML Sitemap route with all AI-generated SEO pages
+// Dynamic robots.txt for Google Search
+app.get('/robots.txt', (_req, res) => {
+  const DOMAIN = (process.env.APP_URL || 'https://waaxtu-app.online').replace(/\/+$/, '');
+  res.header('Content-Type', 'text/plain; charset=utf-8');
+  res.send(`User-agent: *\nAllow: /\n\nSitemap: ${DOMAIN}/sitemap.xml\n`);
+});
+
+// Dynamic XML Sitemap route with all menu, legal, and AI-generated SEO pages
 app.get('/sitemap.xml', (_req, res) => {
-  const DOMAIN = 'https://waaxtu-immo.org';
+  const DOMAIN = (process.env.APP_URL || 'https://waaxtu-app.online').replace(/\/+$/, '');
   const currentDate = new Date().toISOString().split('T')[0];
 
   const baseRoutes = [
     { url: '/', changefreq: 'daily', priority: '1.0' },
+    { url: '/accueil', changefreq: 'daily', priority: '1.0' },
+    { url: '/pourquoi-waaxtu', changefreq: 'weekly', priority: '0.9' },
+    { url: '/comment-ca-marche', changefreq: 'weekly', priority: '0.9' },
+    { url: '/espace-proprietaire', changefreq: 'weekly', priority: '0.9' },
+    { url: '/blog-immobilier', changefreq: 'daily', priority: '0.9' },
+    { url: '/temoignages-clients', changefreq: 'weekly', priority: '0.8' },
+    { url: '/partenariat', changefreq: 'weekly', priority: '0.8' },
+    { url: '/faq-immobilier-senegal', changefreq: 'weekly', priority: '0.8' },
+    { url: '/mentions-legales', changefreq: 'monthly', priority: '0.6' },
+    { url: '/politique-de-confidentialite', changefreq: 'monthly', priority: '0.6' },
+    { url: '/conditions-utilisation', changefreq: 'monthly', priority: '0.6' },
   ];
 
   const seoRoutes = SEO_TARGETS.map(target => ({

@@ -178,12 +178,12 @@ export const Footer: React.FC<FooterProps> = ({
             {t.copyright}
           </div>
 
-          <div className="flex items-center gap-4">
-            <button onClick={() => onOpenLegal('legal')} aria-haspopup="dialog" aria-label="Lire les mentions légales" className="hover:text-slate-300 transition-colors">{t.legal}</button>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link to="/mentions-legales" aria-label="Lire les mentions légales" className="hover:text-slate-300 transition-colors">{t.legal}</Link>
             <span aria-hidden="true">•</span>
-            <button onClick={() => onOpenLegal('privacy')} aria-haspopup="dialog" aria-label="Lire la politique de confidentialité" className="hover:text-slate-300 transition-colors">{t.privacy}</button>
+            <Link to="/politique-de-confidentialite" aria-label="Lire la politique de confidentialité" className="hover:text-slate-300 transition-colors">{t.privacy}</Link>
             <span aria-hidden="true">•</span>
-            <button onClick={() => onOpenLegal('terms')} aria-haspopup="dialog" aria-label="Lire les conditions bailleurs" className="hover:text-slate-300 transition-colors">{t.terms}</button>
+            <Link to="/conditions-utilisation" aria-label="Lire les conditions générales d'utilisation" className="hover:text-slate-300 transition-colors">{t.terms}</Link>
           </div>
 
           <div className="flex items-center gap-1 text-slate-400">

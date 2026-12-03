@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const DOMAIN = 'https://waaxtu-immo.org';
+const DOMAIN = (process.env.APP_URL || 'https://waaxtu-app.online').replace(/\/+$/, '');
 
 const routes = [
   { url: '/', changefreq: 'daily', priority: '1.0' },
@@ -13,6 +13,9 @@ const routes = [
   { url: '/temoignages-clients', changefreq: 'weekly', priority: '0.8' },
   { url: '/partenariat', changefreq: 'weekly', priority: '0.8' },
   { url: '/faq-immobilier-senegal', changefreq: 'weekly', priority: '0.8' },
+  { url: '/mentions-legales', changefreq: 'monthly', priority: '0.6' },
+  { url: '/politique-de-confidentialite', changefreq: 'monthly', priority: '0.6' },
+  { url: '/conditions-utilisation', changefreq: 'monthly', priority: '0.6' },
 
   // Pages SEO Villes générées par Google AI pour Google Search
   { url: '/villes/dakar', changefreq: 'daily', priority: '0.95' },

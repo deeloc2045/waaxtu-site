@@ -23,7 +23,29 @@ import { LegalModal } from './components/LegalModal';
 import { ContactModal } from './components/ContactModal';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { LegalPage } from './components/LegalPage';
+import { useSEO } from './hooks/useSEO';
 import { trackSiteVisit } from './lib/supabase';
+
+const SeoRouteShell: React.FC<{
+  title: string;
+  description: string;
+  path: string;
+  children: React.ReactNode;
+}> = ({ title, description, path, children }) => {
+  useSEO({
+    title,
+    description,
+    canonicalUrl: `https://waaxtu-app.online${path}`,
+    isActive: true,
+  });
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [path]);
+
+  return <>{children}</>;
+};
 
 function AppContent() {
   const location = useLocation();
@@ -95,37 +117,57 @@ function AppContent() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Scroll to section based on URL path
+  // Scroll to top or section based on URL path
   useLayoutEffect(() => {
     const path = location.pathname;
-    let targetId = '';
-
-    if (path === '/' || path === '/accueil') targetId = 'accueil';
-    else if (path === '/pourquoi-waaxtu') targetId = 'pourquoi';
-    else if (path === '/comment-ca-marche') targetId = 'comment-ca-marche';
-    else if (path === '/espace-proprietaire') targetId = 'proprietaire';
-    else if (path === '/blog-immobilier') targetId = 'blog';
-    else if (path === '/temoignages-clients') targetId = 'temoignages';
-    else if (path === '/partenariat') targetId = 'partenariat';
-    else if (path === '/faq-immobilier-senegal') targetId = 'faq';
-    else if (path.startsWith('/villes/')) targetId = 'accueil'; 
-    else if (path.startsWith('/location/')) targetId = 'accueil'; 
-    else if (path.startsWith('/guide/')) targetId = 'accueil'; 
-
-    if (targetId) {
-      const el = document.getElementById(targetId);
-      if (el) {
-        const headerOffset = 80;
-        const elementPosition = el.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-        window.scrollTo({ top: offsetPosition, behavior: 'instant' });
-      }
+    if (path === '/' || path === '/accueil' || path.startsWith('/villes/') || path.startsWith('/location/') || path.startsWith('/guide/')) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }, [location.pathname]);
 
   const handleToggleABVariant = () => {
     setAbVariant((prev) => (prev === 'A' ? 'B' : 'A'));
   };
+
+  const landingPage = (
+    <>
+      <HeroSection
+        currentLang={currentLang}
+        onOpenDownload={() => setDownloadModalOpen(true)}
+        abVariant={abVariant}
+        onToggleABVariant={handleToggleABVariant}
+      />
+      <TrustSection currentLang={currentLang} />
+      <HotelAdsCarousel
+        currentLang={currentLang}
+        onOpenDownload={() => setDownloadModalOpen(true)}
+        onOpenContact={() => setContactModalOpen(true)}
+        onOpenHostRegister={() => setHostRegisterModalOpen(true)}
+      />
+      <WhyWaaxtu
+        currentLang={currentLang}
+        onOpenDownload={() => setDownloadModalOpen(true)}
+      />
+      <HowItWorks
+        currentLang={currentLang}
+        onOpenDownload={() => setDownloadModalOpen(true)}
+      />
+      <HostSection
+        currentLang={currentLang}
+        onOpenHostRegister={() => setHostRegisterModalOpen(true)}
+      />
+      <SecuritySection currentLang={currentLang} />
+      <TestimonialsSection currentLang={currentLang} />
+      <BlogSection currentLang={currentLang} />
+      <CoverageMapSection currentLang={currentLang} />
+      <FaqSection currentLang={currentLang} />
+      <PartnershipSection
+        currentLang={currentLang}
+        onOpenContact={() => setContactModalOpen(true)}
+      />
+      <NewsletterSection currentLang={currentLang} />
+    </>
+  );
 
   return (
     <div className={`min-h-screen w-full max-w-full overflow-x-hidden font-['Plus_Jakarta_Sans',sans-serif] transition-colors ${
@@ -146,80 +188,109 @@ function AppContent() {
         onToggleHighContrast={() => setHighContrast(!highContrast)}
       />
 
-      {/* Hero Section */}
-      <HeroSection
-        currentLang={currentLang}
-        onOpenDownload={() => setDownloadModalOpen(true)}
-        abVariant={abVariant}
-        onToggleABVariant={handleToggleABVariant}
-      />
-
-      {/* Trust Section / Partenaires */}
-      <TrustSection 
-        currentLang={currentLang} 
-      />
-
-      {/* Carrousel de Publicités Vidéo & Photo Hôtels et Résidences */}
-      <HotelAdsCarousel
-        currentLang={currentLang}
-        onOpenDownload={() => setDownloadModalOpen(true)}
-        onOpenContact={() => setContactModalOpen(true)}
-        onOpenHostRegister={() => setHostRegisterModalOpen(true)}
-      />
-
-      {/* Pourquoi Waaxtu ? (3 Column Features) */}
-      <WhyWaaxtu
-        currentLang={currentLang}
-        onOpenDownload={() => setDownloadModalOpen(true)}
-      />
-
-      {/* How It Works (Comment ça marche ?) */}
-      <HowItWorks
-        currentLang={currentLang}
-        onOpenDownload={() => setDownloadModalOpen(true)}
-      />
-
-      {/* Host Section (Espace Propriétaire / Bailleur) */}
-      <HostSection
-        currentLang={currentLang}
-        onOpenHostRegister={() => setHostRegisterModalOpen(true)}
-      />
-
-      {/* Security & Reassurance Section */}
-      <SecuritySection
-        currentLang={currentLang}
-      />
-
-      {/* Testimonials */}
-      <TestimonialsSection
-        currentLang={currentLang}
-      />
-
-      {/* Blog & Actualités Google AI Gemini SEO Section */}
-      <BlogSection
-        currentLang={currentLang}
-      />
-
-      {/* Coverage Map Section */}
-      <CoverageMapSection
-        currentLang={currentLang}
-      />
-
-      {/* Local SEO FAQ Section */}
-      <FaqSection
-        currentLang={currentLang}
-      />
-
-      {/* Partnership Section */}
-      <PartnershipSection
-        currentLang={currentLang}
-        onOpenContact={() => setContactModalOpen(true)}
-      />
-
-      {/* Newsletter Section */}
-      <NewsletterSection
-        currentLang={currentLang}
-      />
+      {/* Page Routes (each menu & legal item has its own dedicated SEO page) */}
+      <Routes>
+        <Route path="/" element={landingPage} />
+        <Route path="/accueil" element={landingPage} />
+        <Route
+          path="/pourquoi-waaxtu"
+          element={
+            <SeoRouteShell
+              title="Pourquoi choisir Waaxtu Sénégal ? | Réservation à l'heure"
+              description="Découvrez pourquoi Waaxtu est la référence de la location de studios, chambres et appartements à l'heure à Dakar, Saly et Thiès : discrétion, Wave et sécurité."
+              path="/pourquoi-waaxtu"
+            >
+              <WhyWaaxtu currentLang={currentLang} onOpenDownload={() => setDownloadModalOpen(true)} />
+              <SecuritySection currentLang={currentLang} />
+              <CoverageMapSection currentLang={currentLang} />
+            </SeoRouteShell>
+          }
+        />
+        <Route
+          path="/comment-ca-marche"
+          element={
+            <SeoRouteShell
+              title="Comment ça marche ? | Réserver un studio à l'heure sur Waaxtu"
+              description="Réservez votre logement meublé en 60 secondes pour 1h, 3h, 6h, 12h ou 24h avec paiement Wave et Orange Money."
+              path="/comment-ca-marche"
+            >
+              <HowItWorks currentLang={currentLang} onOpenDownload={() => setDownloadModalOpen(true)} />
+              <HotelAdsCarousel
+                currentLang={currentLang}
+                onOpenDownload={() => setDownloadModalOpen(true)}
+                onOpenContact={() => setContactModalOpen(true)}
+                onOpenHostRegister={() => setHostRegisterModalOpen(true)}
+              />
+            </SeoRouteShell>
+          }
+        />
+        <Route
+          path="/espace-proprietaire"
+          element={
+            <SeoRouteShell
+              title="Espace Propriétaire & Bailleur | Rentabilisez votre bien sur Waaxtu"
+              description="Devenez bailleur partenaire sur Waaxtu Sénégal et augmentez vos revenus locatifs en louant vos studios et chambres à l'heure."
+              path="/espace-proprietaire"
+            >
+              <HostSection currentLang={currentLang} onOpenHostRegister={() => setHostRegisterModalOpen(true)} />
+            </SeoRouteShell>
+          }
+        />
+        <Route
+          path="/blog-immobilier"
+          element={
+            <SeoRouteShell
+              title="Blog & Actualités Immobilières Sénégal | Waaxtu"
+              description="Guides pratiques, conseils d'hébergement, tendances immobilières et actualités Waaxtu à Dakar, Saly et Thiès."
+              path="/blog-immobilier"
+            >
+              <BlogSection currentLang={currentLang} />
+            </SeoRouteShell>
+          }
+        />
+        <Route
+          path="/temoignages-clients"
+          element={
+            <SeoRouteShell
+              title="Avis & Témoignages Clients Waaxtu Sénégal"
+              description="Découvrez les avis vérifiés des utilisateurs et bailleurs qui utilisent Waaxtu au quotidien au Sénégal."
+              path="/temoignages-clients"
+            >
+              <TestimonialsSection currentLang={currentLang} />
+              <TrustSection currentLang={currentLang} />
+            </SeoRouteShell>
+          }
+        />
+        <Route
+          path="/partenariat"
+          element={
+            <SeoRouteShell
+              title="Devenir Partenaire & Publicité Hôtels | Waaxtu Sénégal"
+              description="Collaborez avec Waaxtu pour promouvoir votre hôtel, résidence ou service au Sénégal. Contact : contact@waaxtu-app.online."
+              path="/partenariat"
+            >
+              <PartnershipSection currentLang={currentLang} onOpenContact={() => setContactModalOpen(true)} />
+              <NewsletterSection currentLang={currentLang} />
+            </SeoRouteShell>
+          }
+        />
+        <Route
+          path="/faq-immobilier-senegal"
+          element={
+            <SeoRouteShell
+              title="Foire Aux Questions (FAQ) | Waaxtu Sénégal"
+              description="Toutes les réponses sur la réservation à l'heure, la discrétion (Sutura), les paiements Wave/Orange Money et l'inscription bailleur."
+              path="/faq-immobilier-senegal"
+            >
+              <FaqSection currentLang={currentLang} />
+            </SeoRouteShell>
+          }
+        />
+        <Route path="/mentions-legales" element={<LegalPage tab="legal" />} />
+        <Route path="/politique-de-confidentialite" element={<LegalPage tab="privacy" />} />
+        <Route path="/conditions-utilisation" element={<LegalPage tab="terms" />} />
+        <Route path="*" element={landingPage} />
+      </Routes>
 
       {/* Footer */}
       <Footer
