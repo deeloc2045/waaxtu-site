@@ -33,12 +33,89 @@ export function getSmtpConfig() {
   const secure = process.env.SMTP_SECURE === 'true' || port === 465;
   const user = process.env.SMTP_USER || '';
   const pass = process.env.SMTP_PASS || '';
-  const from = process.env.SMTP_FROM || (user ? `Waaxtu Immo <${user}>` : 'Waaxtu Immo <contact@waaxtu-app.online>');
+
+  const rawFromEnv = (process.env.SMTP_FROM || '').trim();
+  const emailMatch = rawFromEnv.match(/<([^>]+)>/);
+  const fromAddress = emailMatch
+    ? emailMatch[1].trim()
+    : rawFromEnv.includes('@')
+      ? rawFromEnv
+      : user || 'contact@waaxtu-app.online';
+
+  const fromObject = { name: 'Waaxtu Sénégal', address: fromAddress };
+  const from = `Waaxtu Sénégal <${fromAddress}>`;
   const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || 'contact@waaxtu-app.online';
 
   const isConfigured = Boolean(host.trim() && user.trim() && pass.trim());
 
-  return { host, port, secure, user, pass, from, adminEmail, isConfigured };
+  return { host, port, secure, user, pass, from, fromObject, fromAddress, adminEmail, isConfigured };
+}
+
+function renderWaaxtuEmailLayout(options: {
+  badge: string;
+  title: string;
+  subtitle: string;
+  bodyHtml: string;
+  footerNote?: string;
+}) {
+  return `
+  <!DOCTYPE html>
+  <html lang="fr">
+  <head><meta charset="UTF-8" /></head>
+  <body style="margin:0;padding:0;background-color:#f1f5f9;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;color:#0f172a;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f1f5f9;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 10px 25px rgba(15,23,42,0.06);">
+            <!-- Top Orange Accent -->
+            <tr>
+              <td style="height:5px;background:linear-gradient(90deg,#f97316 0%,#ea580c 50%,#7c3aed 100%);"></td>
+            </tr>
+            <!-- Branded Purple Header -->
+            <tr>
+              <td style="background:linear-gradient(135deg,#3b0764 0%,#581c87 60%,#7e22ce 100%);padding:28px 32px;text-align:left;">
+                <div style="display:inline-block;background-color:rgba(249,115,22,0.2);border:1px solid rgba(249,115,22,0.45);color:#fed7aa;font-size:11px;font-weight:800;letter-spacing:0.8px;text-transform:uppercase;padding:5px 12px;border-radius:999px;margin-bottom:12px;">
+                  ${options.badge}
+                </div>
+                <div style="font-size:24px;font-weight:900;color:#ffffff;letter-spacing:-0.3px;line-height:1.2;">
+                  Waaxtu <span style="color:#fb923c;">Sénégal</span>
+                </div>
+                <div style="font-size:16px;font-weight:700;color:#f3e8ff;margin-top:6px;">
+                  ${options.title}
+                </div>
+                <div style="font-size:13px;color:#d8b4fe;margin-top:4px;">
+                  ${options.subtitle}
+                </div>
+              </td>
+            </tr>
+            <!-- Main Content -->
+            <tr>
+              <td style="padding:28px 32px;">
+                ${options.bodyHtml}
+              </td>
+            </tr>
+            <!-- Footer -->
+            <tr>
+              <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:20px 32px;text-align:center;font-size:12px;color:#64748b;">
+                ${options.footerNote ? `<p style="margin:0 0 10px 0;color:#475569;">${options.footerNote}</p>` : ''}
+                <p style="margin:0;font-weight:700;color:#581c87;">
+                  Waaxtu Sénégal • Espaces privés à l'heure près
+                </p>
+                <p style="margin:6px 0 0 0;">
+                  <a href="https://waaxtu-app.online" style="color:#7c3aed;text-decoration:none;font-weight:600;">waaxtu-app.online</a>
+                  &nbsp;•&nbsp;
+                  <a href="https://waaxtu-immo.org" style="color:#f97316;text-decoration:none;font-weight:600;">Appli Web (waaxtu-immo.org)</a>
+                  &nbsp;•&nbsp;
+                  <a href="mailto:contact@waaxtu-app.online" style="color:#64748b;text-decoration:none;">contact@waaxtu-app.online</a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+  </html>`;
 }
 
 export function getAdminRecipients(config: ReturnType<typeof getSmtpConfig>): string[] {
@@ -454,31 +531,42 @@ app.post('/api/test-smtp', async (req, res) => {
     if (!transporter) throw new Error('Transporteur SMTP non disponible');
 
     const info = await transporter.sendMail({
-      from: config.from,
+      from: config.fromObject,
       to: recipient,
       subject: '✅ Test de configuration SMTP - Waaxtu Sénégal',
-      text: `Félicitations !\n\nLa configuration SMTP de Waaxtu fonctionne parfaitement.\n\nServeur : ${config.host}\nPort : ${config.port}\nExpéditeur : ${config.from}\nDate : ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' })} (heure de Dakar).`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; rounded: 16px; background-color: #ffffff;">
-          <div style="text-align: center; margin-bottom: 20px;">
-            <h2 style="color: #6b21a8; margin: 0;">Waaxtu Sénégal</h2>
-            <p style="color: #64748b; font-size: 14px; margin-top: 4px;">Espaces privés à l'heure près</p>
+      text: `Félicitations !\n\nLa configuration SMTP de Waaxtu Sénégal fonctionne parfaitement.\n\nServeur : ${config.host}\nPort : ${config.port}\nExpéditeur : ${config.from}\nDate : ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' })} (heure de Dakar).`,
+      html: renderWaaxtuEmailLayout({
+        badge: 'Test SMTP Réussi',
+        title: 'Votre serveur de messagerie est opérationnel',
+        subtitle: 'Les notifications Waaxtu Sénégal sont prêtes à être envoyées.',
+        bodyHtml: `
+          <div style="background-color:#ecfdf5;border-left:4px solid #10b981;border-radius:10px;padding:16px 18px;margin-bottom:22px;">
+            <div style="font-size:15px;font-weight:800;color:#065f46;margin-bottom:4px;">✅ Connexion SMTP validée</div>
+            <div style="font-size:13px;color:#047857;line-height:1.5;">
+              Les emails de partenariat, candidatures bailleurs et confirmations seront expédiés au nom de <strong>Waaxtu Sénégal</strong>.
+            </div>
           </div>
-          <div style="background-color: #f8fafc; border-left: 4px solid #10b981; padding: 16px; margin-bottom: 20px;">
-            <h3 style="color: #0f172a; margin: 0 0 8px 0; font-size: 16px;">✅ Test de configuration SMTP réussi</h3>
-            <p style="color: #334155; margin: 0; font-size: 14px;">Votre serveur de messagerie est correctement connecté et prêt à envoyer les notifications de réservation et de partenariat.</p>
-          </div>
-          <table style="width: 100%; font-size: 13px; color: #475569; border-collapse: collapse;">
-            <tr><td style="padding: 6px 0;"><strong>Hôte SMTP :</strong></td><td>${config.host}</td></tr>
-            <tr><td style="padding: 6px 0;"><strong>Port :</strong></td><td>${config.port} (${config.secure ? 'SSL' : 'TLS/STARTTLS'})</td></tr>
-            <tr><td style="padding: 6px 0;"><strong>Expéditeur :</strong></td><td>${config.from}</td></tr>
-            <tr><td style="padding: 6px 0;"><strong>Date d'envoi :</strong></td><td>${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' })} (Dakar)</td></tr>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;border-collapse:collapse;">
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:10px 0;color:#64748b;width:150px;">Hôte SMTP</td>
+              <td style="padding:10px 0;font-weight:700;color:#0f172a;">${config.host}</td>
+            </tr>
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:10px 0;color:#64748b;">Port & Sécurité</td>
+              <td style="padding:10px 0;font-weight:700;color:#581c87;">${config.port} (${config.secure ? 'SSL/TLS' : 'STARTTLS'})</td>
+            </tr>
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:10px 0;color:#64748b;">Expéditeur affiché</td>
+              <td style="padding:10px 0;font-weight:700;color:#ea580c;">Waaxtu Sénégal &lt;${config.fromAddress}&gt;</td>
+            </tr>
+            <tr>
+              <td style="padding:10px 0;color:#64748b;">Date d'envoi</td>
+              <td style="padding:10px 0;color:#0f172a;">${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' })} (Dakar)</td>
+            </tr>
           </table>
-          <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; text-align: center;">
-            Waaxtu Sénégal • <a href="https://waaxtu-immo.org" style="color: #f97316; text-decoration: none;">waaxtu-immo.org</a>
-          </div>
-        </div>
-      `,
+        `,
+        footerNote: 'Email de vérification envoyé depuis l’espace administrateur Waaxtu Sénégal.',
+      }),
     });
 
     res.json({
@@ -526,59 +614,67 @@ app.post('/api/send-contact-email', async (req, res) => {
     // 1. Email to Admin(s)
     const adminRecipients = getAdminRecipients(config);
     await transporter.sendMail({
-      from: config.from,
+      from: config.fromObject,
       to: adminRecipients,
       replyTo: email,
-      subject: `[Waaxtu Partenariat] Nouveau message de ${name}${company ? ` (${company})` : ''}`,
-      text: `Nouvelle demande de contact / partenariat reçue sur Waaxtu :\n\nNom : ${name}\nSociété : ${company || 'Non renseignée'}\nTéléphone : ${phone || 'Non renseigné'}\nEmail : ${email}\n\nMessage :\n${message}\n\nDate : ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' })}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
-          <div style="background-color: #581c87; color: #ffffff; padding: 16px; border-radius: 8px; margin-bottom: 20px;">
-            <h2 style="margin: 0; font-size: 18px;">Nouvelle demande de partenariat</h2>
-            <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.9;">Reçue via le formulaire du site waaxtu-immo.org</p>
-          </div>
-          <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 20px;">
-            <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b; width: 140px;">Nom complet :</td><td style="padding: 8px 0; font-weight: bold; color: #0f172a;">${name}</td></tr>
-            <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Société :</td><td style="padding: 8px 0; color: #0f172a;">${company || '—'}</td></tr>
-            <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Téléphone :</td><td style="padding: 8px 0; color: #0f172a;"><a href="tel:${phone}" style="color: #7c3aed; text-decoration: none;">${phone || '—'}</a></td></tr>
-            <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Email :</td><td style="padding: 8px 0; color: #0f172a;"><a href="mailto:${email}" style="color: #7c3aed; text-decoration: none;">${email}</a></td></tr>
+      subject: `[Waaxtu Sénégal • Partenariat] Nouveau message de ${name}${company ? ` (${company})` : ''}`,
+      text: `Nouvelle demande de contact / partenariat reçue sur Waaxtu Sénégal :\n\nNom : ${name}\nSociété : ${company || 'Non renseignée'}\nTéléphone : ${phone || 'Non renseigné'}\nEmail : ${email}\n\nMessage :\n${message}\n\nDate : ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' })}`,
+      html: renderWaaxtuEmailLayout({
+        badge: 'Partenariat & Contact',
+        title: 'Nouvelle demande reçue',
+        subtitle: `Envoyée par ${name}${company ? ` • ${company}` : ''}`,
+        bodyHtml: `
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:14px;border-collapse:collapse;margin-bottom:20px;">
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:10px 0;color:#64748b;width:130px;">Nom complet</td>
+              <td style="padding:10px 0;font-weight:700;color:#0f172a;">${name}</td>
+            </tr>
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:10px 0;color:#64748b;">Société</td>
+              <td style="padding:10px 0;color:#0f172a;">${company || '—'}</td>
+            </tr>
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:10px 0;color:#64748b;">Téléphone</td>
+              <td style="padding:10px 0;"><a href="tel:${phone}" style="color:#7c3aed;font-weight:700;text-decoration:none;">${phone || '—'}</a></td>
+            </tr>
+            <tr>
+              <td style="padding:10px 0;color:#64748b;">Email</td>
+              <td style="padding:10px 0;"><a href="mailto:${email}" style="color:#ea580c;font-weight:700;text-decoration:none;">${email}</a></td>
+            </tr>
           </table>
-          <div style="background-color: #f8fafc; padding: 16px; border-radius: 8px; border-left: 4px solid #f97316; margin-bottom: 20px;">
-            <div style="font-size: 12px; font-weight: bold; text-transform: uppercase; color: #64748b; margin-bottom: 6px;">Message :</div>
-            <div style="font-size: 14px; color: #334155; white-space: pre-wrap; line-height: 1.6;">${message}</div>
+          <div style="background-color:#fff7ed;padding:16px 18px;border-radius:12px;border-left:4px solid #f97316;">
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:#c2410c;margin-bottom:6px;">Message</div>
+            <div style="font-size:14px;color:#334155;white-space:pre-wrap;line-height:1.6;">${message}</div>
           </div>
-          <div style="font-size: 12px; color: #94a3b8; text-align: center;">
-            Répondez directement à cet email pour contacter ${name} (${email}).
-          </div>
-        </div>
-      `,
+        `,
+        footerNote: `Répondez directement à cet email pour contacter ${name} (${email}).`,
+      }),
     });
 
     // 2. Auto-reply confirmation to the user
     try {
       await transporter.sendMail({
-        from: config.from,
+        from: config.fromObject,
         to: email,
         subject: `Confirmation de réception de votre message - Waaxtu Sénégal`,
-        text: `Bonjour ${name},\n\nNous avons bien reçu votre demande de contact concernant Waaxtu.\nNotre équipe étudie votre message avec attention et vous recontactera dans les plus brefs délais.\n\nCordialement,\nL'équipe Waaxtu Sénégal\nhttps://waaxtu-immo.org`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
-            <h2 style="color: #581c87; margin-top: 0;">Merci pour votre message, ${name} !</h2>
-            <p style="font-size: 14px; color: #334155; line-height: 1.6;">
-              Nous avons bien enregistré votre demande de partenariat / contact concernant Waaxtu.
+        text: `Bonjour ${name},\n\nNous avons bien reçu votre demande de contact concernant Waaxtu Sénégal.\nNotre équipe étudie votre message avec attention et vous recontactera dans les plus brefs délais.\n\nCordialement,\nL'équipe Waaxtu Sénégal\nhttps://waaxtu-app.online`,
+        html: renderWaaxtuEmailLayout({
+          badge: 'Confirmation de réception',
+          title: `Merci pour votre message, ${name} !`,
+          subtitle: 'Votre demande a bien été transmise à notre équipe.',
+          bodyHtml: `
+            <p style="font-size:14px;color:#334155;line-height:1.7;margin:0 0 14px 0;">
+              Nous avons bien enregistré votre demande de partenariat / contact concernant <strong>Waaxtu Sénégal</strong>.
             </p>
-            <p style="font-size: 14px; color: #334155; line-height: 1.6;">
-              Un responsable de l'équipe Waaxtu va analyser votre demande et vous recontacter très prochainement par email ou par téléphone.
+            <p style="font-size:14px;color:#334155;line-height:1.7;margin:0 0 22px 0;">
+              Un responsable de notre équipe va analyser votre message et vous recontacter très prochainement par email ou par téléphone.
             </p>
-            <div style="margin-top: 24px; padding: 16px; background-color: #faf5ff; border-radius: 8px; font-size: 13px; color: #581c87;">
-              <strong>Besoin d'un échange rapide ?</strong><br/>
-              Vous pouvez nous joindre à l'adresse <a href="mailto:contact@waaxtu-app.online" style="color: #f97316;">contact@waaxtu-app.online</a> ou via WhatsApp.
+            <div style="background-color:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:16px 18px;font-size:13px;color:#581c87;">
+              <strong style="display:block;margin-bottom:4px;">Besoin d'un échange rapide ?</strong>
+              Écrivez-nous à <a href="mailto:contact@waaxtu-app.online" style="color:#ea580c;font-weight:700;text-decoration:none;">contact@waaxtu-app.online</a> ou découvrez la plateforme sur <a href="https://waaxtu-immo.org" style="color:#7c3aed;font-weight:700;text-decoration:none;">waaxtu-immo.org</a>.
             </div>
-            <div style="margin-top: 24px; font-size: 12px; color: #94a3b8; text-align: center;">
-              Waaxtu • Espaces privés à l'heure près à Dakar, Saly et Thiès
-            </div>
-          </div>
-        `,
+          `,
+        }),
       });
     } catch (replyErr) {
       console.warn('Auto-reply could not be sent to user, but admin email was sent:', replyErr);
@@ -615,28 +711,47 @@ app.post('/api/send-host-email', async (req, res) => {
   try {
     const adminRecipients = getAdminRecipients(config);
     await transporter.sendMail({
-      from: config.from,
+      from: config.fromObject,
       to: adminRecipients,
-      subject: `[Waaxtu Bailleur] Nouvelle candidature de ${fullName} (${city || 'Sénégal'})`,
-      text: `Nouvelle candidature bailleur sur Waaxtu :\n\nNom complet : ${fullName}\nTéléphone : +221 ${phone}\nVille : ${city || 'Non renseignée'}\nType de bien : ${propertyType || 'Non renseigné'}\nOption Boost : ${boostOption ? 'OUI (Pack Visibilité)' : 'Non'}\n\nDate : ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' })}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
-          <div style="background-color: #581c87; color: #ffffff; padding: 16px; border-radius: 8px; margin-bottom: 20px;">
-            <h2 style="margin: 0; font-size: 18px;">🏡 Nouvelle candidature Bailleur</h2>
-            <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.9;">Reçue sur la plateforme Waaxtu</p>
-          </div>
-          <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 20px;">
-            <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b; width: 140px;">Bailleur :</td><td style="padding: 8px 0; font-weight: bold; color: #0f172a;">${fullName}</td></tr>
-            <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Téléphone :</td><td style="padding: 8px 0; font-weight: bold; color: #7c3aed;">+221 ${phone}</td></tr>
-            <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Ville / Zone :</td><td style="padding: 8px 0; color: #0f172a;">${city || '—'}</td></tr>
-            <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Type de bien :</td><td style="padding: 8px 0; color: #0f172a;">${propertyType || '—'}</td></tr>
-            <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 8px 0; color: #64748b;">Option Boost :</td><td style="padding: 8px 0; font-weight: bold; color: ${boostOption ? '#ea580c' : '#64748b'};">${boostOption ? 'OUI (Mise en avant prioritaire)' : 'Standard'}</td></tr>
+      subject: `[Waaxtu Sénégal • Bailleur] Nouvelle candidature de ${fullName} (${city || 'Sénégal'})`,
+      text: `Nouvelle candidature bailleur sur Waaxtu Sénégal :\n\nNom complet : ${fullName}\nTéléphone : +221 ${phone}\nVille : ${city || 'Non renseignée'}\nType de bien : ${propertyType || 'Non renseigné'}\nOption Boost : ${boostOption ? 'OUI (Pack Visibilité)' : 'Non'}\n\nDate : ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' })}`,
+      html: renderWaaxtuEmailLayout({
+        badge: 'Nouvelle Candidature Bailleur',
+        title: fullName,
+        subtitle: `${city || 'Sénégal'} • ${propertyType || 'Logement meublé'}`,
+        bodyHtml: `
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:14px;border-collapse:collapse;margin-bottom:20px;">
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:10px 0;color:#64748b;width:140px;">Bailleur</td>
+              <td style="padding:10px 0;font-weight:700;color:#0f172a;">${fullName}</td>
+            </tr>
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:10px 0;color:#64748b;">Téléphone</td>
+              <td style="padding:10px 0;"><a href="tel:+221${phone}" style="color:#7c3aed;font-weight:800;text-decoration:none;">+221 ${phone}</a></td>
+            </tr>
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:10px 0;color:#64748b;">Ville / Zone</td>
+              <td style="padding:10px 0;color:#0f172a;">${city || '—'}</td>
+            </tr>
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:10px 0;color:#64748b;">Type de bien</td>
+              <td style="padding:10px 0;color:#0f172a;">${propertyType || '—'}</td>
+            </tr>
+            <tr>
+              <td style="padding:10px 0;color:#64748b;">Option Boost</td>
+              <td style="padding:10px 0;font-weight:800;color:${boostOption ? '#ea580c' : '#64748b'};">
+                ${boostOption ? '🔥 OUI (Mise en avant prioritaire)' : 'Standard'}
+              </td>
+            </tr>
           </table>
-          <div style="font-size: 12px; color: #94a3b8; text-align: center;">
-            Contactez ce bailleur par WhatsApp ou appel au +221 ${phone}.
+          <div style="text-align:center;margin-top:8px;">
+            <a href="https://wa.me/221${String(phone).replace(/\D/g, '')}" style="display:inline-block;background-color:#f97316;color:#ffffff;font-weight:800;font-size:13px;padding:12px 24px;border-radius:10px;text-decoration:none;">
+              Contacter sur WhatsApp (+221 ${phone})
+            </a>
           </div>
-        </div>
-      `,
+        `,
+        footerNote: `Contactez ce bailleur par WhatsApp ou appel au +221 ${phone}.`,
+      }),
     });
 
     res.json({ success: true, message: 'Email de candidature bailleur envoyé' });
