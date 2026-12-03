@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Smartphone, CheckCircle, ShieldCheck, Zap, QrCode, ArrowRight, Sparkles, MapPin, Clock, CreditCard, Bell } from 'lucide-react';
+import { Smartphone, CheckCircle, ShieldCheck, Zap, QrCode, ArrowRight, Sparkles, MapPin, Clock, CreditCard, Bell, Globe, Download } from 'lucide-react';
 import { Language, DurationOption, ABTestVariant } from '../types';
 import { LOCALES, SAMPLE_LISTINGS, AB_TEST_VARIANTS } from '../data/content';
 import { subscribeToApkInfo, ApkReleaseInfo, DEFAULT_APK_RELEASE } from '../lib/supabase';
@@ -108,6 +108,29 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <CheckCircle className="w-4 h-4 text-emerald-600" />
                 <span>Sutura & Discrétion garantie</span>
               </div>
+            </div>
+
+            {/* Primary Web App + Direct APK CTAs */}
+            <div className="pt-4 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
+              <a
+                href="https://waaxtu-immo.org"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white px-6 py-3.5 rounded-2xl font-extrabold text-sm shadow-xl shadow-orange-500/25 flex items-center justify-center gap-2.5 transition-all transform hover:-translate-y-0.5"
+              >
+                <Globe aria-hidden="true" className="w-5 h-5" />
+                <span>Ouvrir l'appli Web</span>
+                <ArrowRight aria-hidden="true" className="w-4 h-4" />
+              </a>
+
+              <button
+                type="button"
+                onClick={onOpenDownload}
+                className="w-full sm:w-auto bg-purple-900 hover:bg-purple-800 text-white px-6 py-3.5 rounded-2xl font-extrabold text-sm shadow-xl shadow-purple-900/20 flex items-center justify-center gap-2.5 transition-all transform hover:-translate-y-0.5 cursor-pointer"
+              >
+                <Download aria-hidden="true" className="w-5 h-5 text-orange-400" />
+                <span>Télécharger l'APK (v{apkInfo.version})</span>
+              </button>
             </div>
 
             {/* Official App Download Badges & CTA */}

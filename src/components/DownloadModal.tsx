@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Smartphone, QrCode, CheckCircle2, Send, ShieldCheck, Download, Database, RefreshCw, Settings, FileCheck, ShieldAlert } from 'lucide-react';
+import { X, Smartphone, QrCode, CheckCircle2, Send, ShieldCheck, Download, Database, RefreshCw, Settings, FileCheck, ShieldAlert, Globe, ExternalLink } from 'lucide-react';
 import { subscribeToApkInfo, trackApkDownload, updateApkReleaseInfo, ApkReleaseInfo, DEFAULT_APK_RELEASE, ADMIN_UID, PROJECT_NAME } from '../lib/supabase';
 import { useSEO } from '../hooks/useSEO';
 import { useToast } from '../contexts/ToastContext';
@@ -117,10 +117,10 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
         fileName: `Waaxtu_Senegal_v${adminVersion.trim() || apkInfo.version}.apk`,
         releaseDate: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
       });
-      setAdminMessage('✅ Mises à jour enregistrées en temps réel dans Firebase Firestore !');
+      setAdminMessage('✅ Mises à jour enregistrées en temps réel dans Supabase !');
       setTimeout(() => setAdminMessage(''), 4000);
     } catch (err) {
-      setAdminMessage('❌ Erreur lors de la mise à jour Firestore.');
+      setAdminMessage('❌ Erreur lors de la mise à jour Supabase.');
     } finally {
       setAdminSaving(false);
     }
@@ -174,6 +174,36 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
 
         {/* Main Content */}
         <div className="py-5 space-y-5">
+          {/* Web App Direct Redirect Box (waaxtu-immo.org) */}
+          <div className="bg-gradient-to-br from-emerald-900 to-slate-900 text-white p-5 rounded-2xl shadow-lg border border-emerald-500/30 relative overflow-hidden space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <span className="px-2.5 py-0.5 bg-emerald-500 text-white text-[10px] font-black uppercase tracking-wider rounded-md">
+                  Version Web Instantanée
+                </span>
+                <h4 className="font-extrabold text-base text-white">
+                  Accéder à l'Appli Web Waaxtu
+                </h4>
+                <p className="text-xs text-slate-300">
+                  Réservez directement depuis votre navigateur sur iPhone, Android ou PC sans rien installer.
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0">
+                <Globe className="w-5 h-5 text-emerald-400" />
+              </div>
+            </div>
+
+            <a
+              href="https://waaxtu-immo.org"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl font-extrabold text-sm shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2 transition-all transform hover:scale-[1.01] active:scale-[0.99]"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>Ouvrir l'appli web (waaxtu-immo.org)</span>
+            </a>
+          </div>
+
           {/* PWA Direct Smartphone Install Box */}
           <PWAInstallButton variant="modal" />
 

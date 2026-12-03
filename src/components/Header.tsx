@@ -196,6 +196,18 @@ export const Header: React.FC<HeaderProps> = ({
             {highContrast ? 'Standard' : 'Lisibilité'}
           </button>
 
+          {/* Web App Direct Link */}
+          <a
+            href="https://waaxtu-immo.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Ouvrir l'application web waaxtu-immo.org"
+            className="bg-purple-900 hover:bg-purple-800 text-white px-3 2xl:px-4 py-2 rounded-xl font-bold text-xs 2xl:text-sm shadow-md shadow-purple-900/20 flex items-center gap-1.5 transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap shrink-0"
+          >
+            <Globe aria-hidden="true" className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-orange-400" />
+            <span>Appli Web</span>
+          </a>
+
           {/* Download CTA Button */}
           <button
             onClick={onOpenDownload}
