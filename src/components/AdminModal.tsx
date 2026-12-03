@@ -117,7 +117,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 
   const handleTestSmtp = async () => {
     setTestingSmtp(true);
-    const targetEmail = smtpStatus?.adminEmail || 'contact@waaxtu-immo.org';
+    const targetEmail = smtpStatus?.adminEmail || 'contact@waaxtu-app.online';
     try {
       const res = await fetch('/api/test-smtp', {
         method: 'POST',
@@ -457,7 +457,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
                     required
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
-                    placeholder="admin@waaxtu-immo.org"
+                    placeholder="contact@waaxtu-app.online"
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl py-3 px-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
                   />
                 </div>
@@ -608,7 +608,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
                   <div className="space-y-2 text-xs">
                     <div>
                       <div className="text-slate-400 font-medium">Email Administrateur :</div>
-                      <div className="text-sm font-extrabold text-white">{emailInput || 'admin@waaxtu-immo.org'}</div>
+                      <div className="text-sm font-extrabold text-white">{emailInput || 'contact@waaxtu-app.online'}</div>
                     </div>
                     <div>
                       <div className="text-slate-400 font-medium">Rôle & Privilèges :</div>
@@ -660,7 +660,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 
                       <p className="text-slate-500 leading-relaxed text-[11px]">
                         {smtpStatus.configured
-                          ? `Notifications envoyées depuis ${smtpStatus.from || smtpStatus.user} vers ${smtpStatus.adminEmail || emailInput || 'admin@waaxtu-immo.org'}.`
+                          ? `Notifications envoyées depuis ${smtpStatus.from || smtpStatus.user} vers ${smtpStatus.adminEmail || emailInput || 'contact@waaxtu-app.online'}.`
                           : 'Configurez SMTP_HOST, SMTP_PORT, SMTP_USER et SMTP_PASS dans les paramètres de l\'application pour activer l\'envoi automatique.'}
                       </p>
 
@@ -678,7 +678,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
                         ) : (
                           <>
                             <Mail className="w-3.5 h-3.5" />
-                            <span>Envoyer un email de test à {smtpStatus.adminEmail || 'contact@waaxtu-immo.org'}</span>
+                            <span>Envoyer un email de test à {smtpStatus.adminEmail || 'contact@waaxtu-app.online'}</span>
                           </>
                         )}
                       </button>

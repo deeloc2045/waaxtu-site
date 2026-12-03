@@ -57,7 +57,7 @@ export const PartnershipSection: React.FC<PartnershipSectionProps> = ({ currentL
             
             <div className="text-sm font-medium text-slate-500 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              partenaires@waaxtu-app.online
+              contact@waaxtu-app.online
             </div>
           </div>
           

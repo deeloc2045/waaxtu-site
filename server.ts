@@ -29,8 +29,8 @@ export function getSmtpConfig() {
   const secure = process.env.SMTP_SECURE === 'true' || port === 465;
   const user = process.env.SMTP_USER || '';
   const pass = process.env.SMTP_PASS || '';
-  const from = process.env.SMTP_FROM || (user ? `Waaxtu Immo <${user}>` : 'Waaxtu Immo <contact@waaxtu-immo.org>');
-  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || 'contact@waaxtu-immo.org';
+  const from = process.env.SMTP_FROM || (user ? `Waaxtu Immo <${user}>` : 'Waaxtu Immo <contact@waaxtu-app.online>');
+  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || 'contact@waaxtu-app.online';
 
   const isConfigured = Boolean(host.trim() && user.trim() && pass.trim());
 
@@ -43,7 +43,7 @@ export function getAdminRecipients(config: ReturnType<typeof getSmtpConfig>): st
     set.add(config.adminEmail.trim());
   }
   // Also guarantee primary admin notification addresses
-  set.add('contact@waaxtu-immo.org');
+  set.add('contact@waaxtu-app.online');
   set.add('deeloc2045@gmail.com');
   return Array.from(set);
 }
@@ -550,7 +550,7 @@ app.post('/api/send-contact-email', async (req, res) => {
             </p>
             <div style="margin-top: 24px; padding: 16px; background-color: #faf5ff; border-radius: 8px; font-size: 13px; color: #581c87;">
               <strong>Besoin d'un échange rapide ?</strong><br/>
-              Vous pouvez nous joindre à l'adresse <a href="mailto:contact@waaxtu-immo.org" style="color: #f97316;">contact@waaxtu-immo.org</a> ou via WhatsApp.
+              Vous pouvez nous joindre à l'adresse <a href="mailto:contact@waaxtu-app.online" style="color: #f97316;">contact@waaxtu-app.online</a> ou via WhatsApp.
             </div>
             <div style="margin-top: 24px; font-size: 12px; color: #94a3b8; text-align: center;">
               Waaxtu • Espaces privés à l'heure près à Dakar, Saly et Thiès

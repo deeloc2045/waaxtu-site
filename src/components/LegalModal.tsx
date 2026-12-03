@@ -115,7 +115,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, initial
                     <li><span className="text-slate-500 mr-2">Forme juridique :</span> <strong className="text-slate-900">Enterprise Individuelle</strong></li>
                     <li><span className="text-slate-500 mr-2">Siège social :</span> <strong className="text-slate-900">U 02 des Parcelles Assainies, Dakar, Sénégal</strong></li>
                     <li><span className="text-slate-500 mr-2">NINNEA / RCCM :</span> <strong className="text-slate-900">NINEA : 013137858 - RCCM : SN.DKR.2026.A.21973</strong></li>
-                    <li><span className="text-slate-500 mr-2">Email de contact :</span> <strong className="text-slate-900">contact@waaxtu-immo.org</strong></li>
+                    <li><span className="text-slate-500 mr-2">Email de contact :</span> <strong className="text-slate-900">contact@waaxtu-app.online</strong></li>
                     <li><span className="text-slate-500 mr-2">Téléphone :</span> <strong className="text-slate-900">33 843 77 35 / 76 027 19 39</strong></li>
                     <li><span className="text-slate-500 mr-2">Directeur de la publication :</span> <strong className="text-slate-900">Alioune Cisse</strong></li>
                   </ul>
@@ -194,7 +194,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, initial
                   <ul className="list-disc pl-5 space-y-2 leading-relaxed text-slate-600">
                     <li>Waaxtu collecte les données nécessaires à la création de compte, à la mise en relation entre bailleurs et clients, ainsi qu'à la gestion des réservations et paiements.</li>
                     <li>Les données recueillies ne sont <strong>en aucun cas vendues à des tiers</strong>.</li>
-                    <li>Tout utilisateur dispose d'un droit d'accès, de rectification, de suppression et d'opposition sur ses données personnelles en contactant l'équipe à l'adresse email : <strong>contact@waaxtu-immo.org</strong>.</li>
+                    <li>Tout utilisateur dispose d'un droit d'accès, de rectification, de suppression et d'opposition sur ses données personnelles en contactant l'équipe à l'adresse email : <strong>contact@waaxtu-app.online</strong>.</li>
                   </ul>
                 </section>
 
@@ -260,7 +260,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, initial
                   <ul className="space-y-2 font-medium">
                     <li><span className="text-slate-500 mr-2">Entité / Entreprise :</span> <strong className="text-slate-900">Tonss Production</strong></li>
                     <li><span className="text-slate-500 mr-2">Siège social :</span> <strong className="text-slate-900">U 02 des Parcelles Assainies, Dakar, Sénégal</strong></li>
-                    <li><span className="text-slate-500 mr-2">Email de contact :</span> <strong className="text-slate-900">contact@waaxtu-immo.org</strong></li>
+                    <li><span className="text-slate-500 mr-2">Email de contact :</span> <strong className="text-slate-900">contact@waaxtu-app.online</strong></li>
                     <li><span className="text-slate-500 mr-2">Téléphone :</span> <strong className="text-slate-900">33 843 77 35 / 76 027 19 39</strong></li>
                   </ul>
                 </section>
@@ -361,7 +361,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, initial
                     <li><strong>Droit à l'effacement (Suppression) :</strong> Demander la suppression de votre compte et de vos données personnelles.</li>
                     <li><strong>Droit d'opposition et de retrait du consentement :</strong> Retirer à tout moment votre consentement pour la géolocalisation ou la réception de communications marketing.</li>
                   </ul>
-                  <p className="mt-4 leading-relaxed font-medium">Pour exercer ces droits, il vous suffit de nous contacter à l'adresse email suivante : <strong>contact@waaxtu-immo.org</strong>.</p>
+                  <p className="mt-4 leading-relaxed font-medium">Pour exercer ces droits, il vous suffit de nous contacter à l'adresse email suivante : <strong>contact@waaxtu-app.online</strong>.</p>
                 </section>
 
                 {/* 8. Modifications */}
@@ -383,7 +383,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, initial
                   </h4>
                   <p className="mb-3">Pour toute question concernant cette politique ou pour toute réclamation relative à vos données personnelles, vous pouvez nous contacter :</p>
                   <ul className="space-y-2 font-medium">
-                    <li><span className="text-slate-500 mr-2">Par email :</span> <strong className="text-slate-900">contact@waaxtu-immo.org</strong></li>
+                    <li><span className="text-slate-500 mr-2">Par email :</span> <strong className="text-slate-900">contact@waaxtu-app.online</strong></li>
                     <li><span className="text-slate-500 mr-2">Par courrier :</span> <strong className="text-slate-900">Tonss Production, U 02 des Parcelles Assainies à Dakar, Sénégal</strong></li>
                   </ul>
                 </section>
