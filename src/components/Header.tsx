@@ -88,7 +88,7 @@ export const Header: React.FC<HeaderProps> = ({
         </span>
       </div>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-2 w-full min-w-0">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-3 w-full min-w-0">
         {/* Brand Logo Waaxtu */}
         <Link 
           to="/" 
@@ -121,7 +121,7 @@ export const Header: React.FC<HeaderProps> = ({
         </Link>
 
         {/* Desktop Navigation with Active Scroll Indicator */}
-        <nav aria-label="Menu principal" className="hidden xl:flex items-center gap-0.5 2xl:gap-1.5 text-xs font-semibold text-slate-700 whitespace-nowrap min-w-0 shrink">
+        <nav aria-label="Menu principal" className="hidden xl:flex flex-1 items-center justify-center gap-0.5 2xl:gap-1.5 text-xs font-semibold text-slate-700 whitespace-nowrap min-w-0 overflow-hidden">
           {navItems.map((item) => {
             const isActive = activeSection === item.id;
             return (
@@ -181,20 +181,6 @@ export const Header: React.FC<HeaderProps> = ({
               EN
             </button>
           </div>
-
-          {/* Contrast Toggle for Accessibility */}
-          <button
-            onClick={onToggleHighContrast}
-            title="Activer/Désactiver le contraste élevé (WCAG 2.1)"
-            aria-pressed={highContrast}
-            className={`px-2 py-1.5 rounded-xl text-[11px] font-bold transition-all border whitespace-nowrap shrink-0 ${
-              highContrast
-                ? 'bg-yellow-400 text-black border-yellow-500'
-                : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
-            }`}
-          >
-            {highContrast ? 'Standard' : 'Lisibilité'}
-          </button>
 
           {/* Web App Direct Link */}
           <a
@@ -299,6 +285,16 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           <div className="pt-2 flex flex-col gap-2">
+            <a
+              href="https://waaxtu-immo.org"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-full bg-purple-900 hover:bg-purple-800 text-white py-3 rounded-xl font-bold text-sm shadow-md flex items-center justify-center gap-2"
+            >
+              <Globe className="w-4 h-4 text-orange-400" />
+              <span>Appli Web (waaxtu-immo.org)</span>
+            </a>
             <button
               onClick={() => {
                 setMobileMenuOpen(false);
