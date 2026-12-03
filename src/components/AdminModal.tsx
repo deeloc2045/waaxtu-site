@@ -329,9 +329,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
       });
 
       if (!error && data.user) {
-        if (data.user.id !== ADMIN_UID) {
+        const userEmail = data.user.email?.toLowerCase() || '';
+        if (data.user.id !== ADMIN_UID && userEmail !== ADMIN_EMAIL.toLowerCase()) {
           await supabase.auth.signOut();
-          setLoginError('Accès refusé : UID administrateur non reconnu.');
+          setLoginError('Accès refusé : compte administrateur non reconnu.');
           setLoggingIn(false);
           return;
         }
