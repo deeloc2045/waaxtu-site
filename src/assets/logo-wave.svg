@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="waveBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2CD5FF"/>
+      <stop offset="100%" stop-color="#00AEEF"/>
+    </linearGradient>
+    <filter id="waveShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+  <!-- Background rounded squircle -->
+  <rect width="200" height="200" rx="44" fill="url(#waveBg)"/>
+  
+  <!-- Wave Penguin Silhouette -->
+  <g transform="translate(100, 102)" filter="url(#waveShadow)">
+    <!-- Penguin Body (Dark Navy/Black) -->
+    <ellipse cx="0" cy="5" rx="42" ry="54" fill="#0A192F"/>
+    
+    <!-- White Belly -->
+    <ellipse cx="0" cy="14" rx="28" ry="40" fill="#FFFFFF"/>
+    
+    <!-- Penguin Wings -->
+    <path d="M -36 -4 C -50 14 -44 38 -32 46 C -34 34 -32 18 -26 2 Z" fill="#0A192F"/>
+    <path d="M 36 -4 C 50 14 44 38 32 46 C 34 34 32 18 26 2 Z" fill="#0A192F"/>
+    
+    <!-- Eyes -->
+    <circle cx="-13" cy="-22" r="5" fill="#FFFFFF"/>
+    <circle cx="-13" cy="-22" r="2.8" fill="#0A192F"/>
+    <circle cx="-14" cy="-23.5" r="1" fill="#FFFFFF"/>
+    
+    <circle cx="13" cy="-22" r="5" fill="#FFFFFF"/>
+    <circle cx="13" cy="-22" r="2.8" fill="#0A192F"/>
+    <circle cx="12" cy="-23.5" r="1" fill="#FFFFFF"/>
+    
+    <!-- Beak -->
+    <polygon points="0,-16 -9,-8 9,-8" fill="#FF9E00"/>
+    <polygon points="0,-6 -7,-8 7,-8" fill="#FF7700"/>
+    
+    <!-- Feet -->
+    <ellipse cx="-16" cy="58" rx="13" ry="6" fill="#FF9E00"/>
+    <ellipse cx="16" cy="58" rx="13" ry="6" fill="#FF9E00"/>
+  </g>
+</svg>

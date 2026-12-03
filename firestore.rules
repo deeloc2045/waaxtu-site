@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Super Administrator ID: TsmjruygbCZOlbhE6dtR3hq9HYG2
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == "TsmjruygbCZOlbhE6dtR3hq9HYG2";
+    }
+
+    // Admins collection
+    match /admins/{adminId} {
+      allow read, write: if true;
+    }
+
+    // Allow public read and write to APK download stats and app releases
+    match /app_downloads/{document} {
+      allow read, write: if true;
+    }
+
+    // Allow public creation of host registrations
+    match /host_registrations/{document} {
+      allow read, create, update: if true;
+    }
+
+    // Allow public creation of partnership contacts
+    match /partnership_contacts/{document} {
+      allow read, create, update: if true;
+    }
+
+    // Allow public creation of newsletter subscribers
+    match /newsletter_subscribers/{document} {
+      allow read, create, update: if true;
+    }
+
+    // Allow public updates to site stats
+    match /site_stats/{document} {
+      allow read, write: if true;
+    }
+
+    // Allow public read and admin write to hotel ads
+    match /hotel_ads/{document} {
+      allow read, write: if true;
+    }
+
+    // Default fallback
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Waaxtu",
+  "description": "Réservez des studios, chambres et appartements meublés pour 1h, 3h, 6h, 12h ou 24h à Dakar, Saly et Thiès. Location courte durée sans engagement avec Waaxtu. Paiement sécurisé Wave, Orange Money et Espèces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

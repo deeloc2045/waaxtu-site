@@ -1,0 +1,557 @@
+import { ListingSample, Testimonial, Language, ABTestVariant } from '../types';
+
+export const LOCALES = {
+  fr: {
+    nav: {
+      home: 'Accueil',
+      why: 'Pourquoi Waaxtu',
+      how: 'Comment ça marche',
+      hosts: 'Devenir Bailleur',
+      reviews: 'Témoignages',
+      download: 'Télécharger l\'App',
+      expertDoc: '⚡ Dossier UX & Tech',
+    },
+    hero: {
+      badge: '📍 N°1 au Sénégal • Dakar, Saly, Thiès',
+      title: 'Votre espace privé, à l\'heure près.',
+      subtitle: 'Réservez un studio, une chambre ou un appartement meublé pour 1h, 3h, 6h, 12h ou 24h. Solution rapide, discrète et 100% sécurisée au Sénégal.',
+      ctaAppStore: 'Télécharger sur App Store',
+      ctaPlayStore: 'Télécharger sur Google Play',
+      qrPrompt: 'Scanner pour installer',
+      liveAvailability: '142 logements disponibles en direct',
+      demoTitle: 'Simulateur Waaxtu',
+      selectNeighborhood: 'Quartier',
+      selectDuration: 'Durée souhaitée',
+      paymentMethod: 'Mode de paiement',
+      totalPrice: 'Tarif flexible',
+      instantSMSNotice: 'SMS automatique envoyé au bailleur en < 3 secondes',
+      reserveBtn: 'Simuler une réservation',
+    },
+    why: {
+      title: 'Pourquoi choisir Waaxtu ?',
+      subtitle: 'L\'application pensée spécialement pour la flexibilité et la liberté au Sénégal.',
+      cards: [
+        {
+          id: 'flexibility',
+          title: 'Flexibilité Totale',
+          description: 'Fini de payer une nuitée complète de 24h pour un besoin de quelques heures. Choisissez 1h, 3h, 6h ou 12h selon votre emploi du temps exact.',
+          badge: '1h, 3h, 6h, 12h, 24h',
+        },
+        {
+          id: 'payment',
+          title: 'Paiement Local & Instantané',
+          description: 'Payez en toute sécurité avec vos moyens préférés au Sénégal : Wave, Orange Money, Free Money ou Carte bancaire.',
+          badge: 'Wave • Orange Money • Carte bancaire',
+        },
+        {
+          id: 'discretion',
+          title: 'Discrétion & Rapidité',
+          description: 'Réservez en 2 clics sans démarches lourdes. Le bailleur est immédiatement notifié par SMS automatique pour préparer votre arrivée.',
+          badge: 'Confidentialité 100%',
+        },
+      ],
+    },
+    how: {
+      title: 'Comment ça marche ?',
+      subtitle: 'Votre réservation confirmée en moins de 60 secondes chrono.',
+      steps: [
+        {
+          number: '01',
+          title: 'Choisis ton logement',
+          description: 'Sélectionne la localité (Almadies, Mermoz, Plateau, Keur Gorgui, Saly...) et le type de studio ou appartement meublé qui te convient.',
+          detail: 'Filtrez par équipements : Climatisation, Wifi Haut Débit, Smart TV, Frigo Bar.',
+        },
+        {
+          number: '02',
+          title: 'Sélectionne ta durée exacte',
+          description: 'Règle le nombre d\'heures souhaité (1h, 3h, 6h, 12h ou 24h). Le tarif est calculé de manière juste et transparente.',
+          detail: 'Économisez jusqu\'à 70% par rapport à une nuitée hôtelière classique.',
+        },
+        {
+          number: '03',
+          title: 'Valide et reçois tes accès',
+          description: 'Paye par Wave, Orange Money ou Carte bancaire. Le logement passe en statut "Occupé" et tu reçois tes instructions d\'accès.',
+          detail: 'Frais de service client transparents appliqués lors de la réservation.',
+        },
+      ],
+    },
+    host: {
+      tag: 'ESPACE BAILLEUR & PROPRIÉTAIRE',
+      title: 'Rentabilisez vos heures creuses avec Waaxtu',
+      description: 'Augmentez vos revenus quotidiens en louant vos studios ou chambres meublés plusieurs fois par jour pendant les heures creuses (10h - 17h).',
+      features: [
+        {
+          title: "Multipliez votre chiffre d'affaires par 2.5",
+          desc: "Valorisez les plages horaires 10h - 17h habituellement inoccupées pour accueillir plusieurs réservations dans la même journée.",
+        },
+        {
+          title: "0% de commission pour tous les bailleurs (100% des revenus pour vous)",
+          desc: "Aucun frais caché ni prélèvement sur vos tarifs. Vous touchez l'intégralité du prix fixé pour vos logements.",
+        },
+        {
+          title: "Gestion automatisée des disponibilités par SMS & App",
+          desc: "Dès qu'un client réserve, votre calendrier se met à jour en temps réel et vous recevez une alerte SMS instantanée.",
+        },
+        {
+          title: "Paiement direct sur votre compte Wave, Orange Money ou Carte bancaire",
+          desc: "Recevez vos versements immédiatement après chaque réservation sur votre compte Mobile Money préféré au Sénégal.",
+        },
+        {
+          title: "Option d'abonnement mensuel pour booster votre logement avec 3x plus de visibilité",
+          desc: "Placez vos annonces en tête des recherches à Dakar, Saly et Thiès pour maximiser vos demandes de réservation.",
+        },
+      ],
+      calculatorTitle: 'Estimez vos gains mensuels',
+      studiosLabel: 'Nombre de logements meublés',
+      locationLabel: 'Zone géographique',
+      estimatedEarnings: 'Revenu potentiel mensuel :',
+      ctaHost: 'Inscrire mon logement sur l\'App',
+    },
+    security: {
+      title: 'Rassurance, Transparence & Sécurité',
+      subtitle: 'Un cadre de confiance rigoureux pour clients et propriétaires sénégalais.',
+      items: [
+        {
+          title: 'Bailleurs Vérifiés',
+          desc: 'Chaque propriétaire fournit une pièce d\'identité officielle (CNI / Passeport) et un titre de propriété ou contrat de bail validé.',
+        },
+        {
+          title: '0% Commission Bailleur & Frais Client',
+          desc: '0% de commission prélevée sur le bailleur. Un frais de service transparent s\'applique au client lors de la réservation.',
+        },
+        {
+          title: 'Confidentialité des Données (CDP)',
+          desc: 'Conforme à la Loi n° 2008-12 de la Commission de Protection des Données Personnelles du Sénégal. Vos données sont chiffrées.',
+        },
+        {
+          title: 'Notifications SMS Instantanées',
+          desc: 'Bailleurs et clients reçoivent un SMS sécurisé en temps réel avec le code d\'accès et la géolocalisation exacte.',
+        },
+      ],
+    },
+    testimonials: {
+      title: 'Ce que disent nos utilisateurs',
+      subtitle: 'Plus de 15 000 réservations déjà effectuées au Sénégal.',
+    },
+    footer: {
+      about: 'Waaxtu est l\'application référence au Sénégal pour la réservation flexible de logement meublé à l\'heure (1h à 24h).',
+      legal: 'Mentions Légales',
+      privacy: 'Politique de Confidentialité (CDP)',
+      terms: 'CGU / Conditions Bailleurs',
+      copyright: '© 2026 Waaxtu Sénégal. Tous droits réservés.',
+    },
+  },
+  wo: {
+    nav: {
+      home: 'Dalal ak Jamm',
+      why: 'Lutax Waaxtu',
+      how: 'Naka lay doxé',
+      hosts: 'Nekk Borom Néeg',
+      reviews: 'Nitte yi wax',
+      download: 'Wàccal App bi',
+      expertDoc: '⚡ Dossier UX & Tech',
+    },
+    hero: {
+      badge: '📍 N°1 ci Sénégal • Ndakaaru, Saly, Thiès',
+      title: 'Sa néeg bu sutura, ci waxtu wi nga soxla.',
+      subtitle: 'Luyël studio wala appartements meublés ngir 1h, 3h, 6h, 12h wala 24h. Mu gaaaw, am sutura té woor ci Sénégal.',
+      ctaAppStore: 'Wàccal ci App Store',
+      ctaPlayStore: 'Wàccal ci Google Play',
+      qrPrompt: 'Scanal ngir wàccal',
+      liveAvailability: '142 néeg yi pare léegi ci Ndakaaru',
+      demoTitle: 'Nattal Waaxtu',
+      selectNeighborhood: 'Gox (Quartier)',
+      selectDuration: 'Waxtu bi nga bëgg',
+      paymentMethod: 'Fayékkway',
+      totalPrice: 'Njeg gi',
+      instantSMSNotice: 'SMS dina dém ci borom néeg bi ci 3 secondes',
+      reserveBtn: 'Nattal bénn réservation',
+    },
+    why: {
+      title: 'Lutax nga wara tann Waaxtu ?',
+      subtitle: 'Application bi lépp defar ngir yokk sa libre-arbitre ci Sénégal.',
+      cards: [
+        {
+          id: 'flexibility',
+          title: 'Amm ngante bu mat',
+          description: 'Feyul goudi gui lépp ngir 2 waxtu soxla. Tannal 1h, 3h, 6h wala 12h ci sa tempo.',
+          badge: '1h, 3h, 6h, 12h, 24h',
+        },
+        {
+          id: 'payment',
+          title: 'Faye ci Wave, OM ak Carte bancaire',
+          description: 'Fayéel ci kaweet ak sutura ci Wave, Orange Money, Free Money wala Carte bancaire.',
+          badge: 'Wave • Orange Money • Carte bancaire',
+        },
+        {
+          id: 'discretion',
+          title: 'Sutura ak Gaaw-gaaw',
+          description: 'Luyël ci 2 clics. Borom néeg bi dina am SMS d\'accès tout de suite.',
+          badge: 'Sutura 100%',
+        },
+      ],
+    },
+    how: {
+      title: 'Naka lay doxé ?',
+      subtitle: 'Sa réservation dina dëggër ci 60 secondes.',
+      steps: [
+        {
+          number: '01',
+          title: 'Tannal sa néeg',
+          description: 'Tannal gox bi (Almadies, Mermoz, Keur Gorgui, Saly...) ak néeg bi la neex.',
+          detail: 'Climatisation, Wifi, TV, Frigo bar.',
+        },
+        {
+          number: '02',
+          title: 'Tannal waxtu bi',
+          description: 'Tannal 1h, 3h, 6h wala 12h. Njëg gi dina waññiku bu baax.',
+          detail: 'Waññi ba 70% ci prix nuitée classique.',
+        },
+        {
+          number: '03',
+          title: 'Fayël té am sa code',
+          description: 'Fayël ci Wave, Orange Money wala Carte bancaire. Jotël sa code digicode ngir dugg ci sutura.',
+          detail: 'Frais de service transparent bu client bi lay faye.',
+        },
+      ],
+    },
+    host: {
+      tag: 'ESPACE BAILLEUR & BOROM NÉEG',
+      title: 'Yokkal sa alal ak waxtu hollow yi',
+      description: 'Luyëlat sa néeg meublés ci digg bëcëk (10h - 17h) yoo xamni dafa daan toog neen.',
+      features: [
+        {
+          title: 'Yokkal sa revenus par 2.5',
+          desc: 'Yokkal sa xalis ci digg bëcëk (10h - 17h) bi nga xamni sa néeg dafa daan toog neen.',
+        },
+        {
+          title: '0% commission pour borom néeg yi (bailleurs)',
+          desc: 'Amul benn commission bu ñuy natt ci sa xalis. Lépp li nga fass, yow lay dellu.',
+        },
+        {
+          title: 'Gestion automatique ci SMS & App',
+          desc: 'Bu client luyële, sa calendrier dafay update tout de suite té nga am SMS ci sa téléphone.',
+        },
+        {
+          title: 'Jot sa xalis ci Wave, Orange Money wala Carte bancaire',
+          desc: 'Jotël sa xalis directement ci sa compte Wave, Orange Money, Free Money wala Carte bancaire.',
+        },
+        {
+          title: 'Option abonnement mensuel ngir am 3x plus de visibilité ci App bi',
+          desc: 'Tannal abonnement ngir sa néeg féete ci kaw ci recherche App bi ci Ndakaaru, Saly ak Thiès.',
+        },
+      ],
+      calculatorTitle: 'Nattal sa xalis ci weer',
+      studiosLabel: 'Limu néeg meublés yi',
+      locationLabel: 'Gox bi',
+      estimatedEarnings: 'Xalis bi nga mën am ci weer :',
+      ctaHost: 'Bindal sa néeg ci App bi',
+    },
+    security: {
+      title: 'Kàddu Karange & Transparence',
+      subtitle: 'Sutura ak karange ngir borom néeg ak luyëkat yi.',
+      items: [
+        {
+          title: 'Borom néeg yi xamnañu len',
+          desc: 'Bailleur bu nekk dafay joxé CNI wala Passeport d\'état.',
+        },
+        {
+          title: '0% Commission Bailleur & Frais Client',
+          desc: '0% commission ci borom néeg bi. Frais de service transparent rekk lay client bi faye.',
+        },
+        {
+          title: 'Aartu données (CDP Sénégal)',
+          desc: 'Sutura données ci yoonu Sénégal Loi 2008-12.',
+        },
+        {
+          title: 'SMS gaaaw ci téléphone',
+          desc: 'Client ak Bailleur dinan am SMS instantané.',
+        },
+      ],
+    },
+    testimonials: {
+      title: 'Li nit yi di wax ci Waaxtu',
+      subtitle: 'Lu ëpp 15,000 réservations ci Sénégal.',
+    },
+    footer: {
+      about: 'Waaxtu moo nekk application bi gënë dëggër ci luyël néeg meublé ci waxtu ci Sénégal.',
+      legal: 'Yoon ak Càrt',
+      privacy: 'Sutura Données (CDP)',
+      terms: 'CGU Bailleurs',
+      copyright: '© 2026 Waaxtu Sénégal. Lépp karangena.',
+    },
+  },
+  en: {
+    nav: {
+      home: 'Home',
+      why: 'Why Waaxtu',
+      how: 'How It Works',
+      hosts: 'Become a Host',
+      reviews: 'Testimonials',
+      download: 'Download App',
+      expertDoc: '⚡ UX & Tech File',
+    },
+    hero: {
+      badge: '📍 #1 Flexible Stay App in Senegal • Dakar, Saly, Thiès',
+      title: 'Your private space, down to the exact hour.',
+      subtitle: 'Book a studio, room, or furnished apartment for 1h, 3h, 6h, 12h, or 24h in Senegal. Fast, discrete, and 100% secure.',
+      ctaAppStore: 'Download on App Store',
+      ctaPlayStore: 'Download on Google Play',
+      qrPrompt: 'Scan to install',
+      liveAvailability: '142 live rooms available in Dakar',
+      demoTitle: 'Waaxtu App Simulator',
+      selectNeighborhood: 'Neighborhood',
+      selectDuration: 'Desired Duration',
+      paymentMethod: 'Payment Method',
+      totalPrice: 'Flexible Rate',
+      instantSMSNotice: 'Instant automated SMS sent to host in < 3 seconds',
+      reserveBtn: 'Simulate Booking',
+    },
+    why: {
+      title: 'Why Choose Waaxtu?',
+      subtitle: 'The mobile app engineered for ultimate schedule flexibility in Senegal.',
+      cards: [
+        {
+          id: 'flexibility',
+          title: 'Total Hour Flexibility',
+          description: 'No more paying for an entire 24-hour overnight stay when you only need a few hours. Pick 1h, 3h, 6h, or 12h.',
+          badge: '1h, 3h, 6h, 12h, 24h',
+        },
+        {
+          id: 'payment',
+          title: 'Local & Instant Payment',
+          description: 'Pay safely using Senegal\'s favorite payment methods: Wave, Orange Money, Free Money, or Credit/Debit Card.',
+          badge: 'Wave • Orange Money • Card',
+        },
+        {
+          id: 'discretion',
+          title: 'Discretion & Speed',
+          description: 'Book in 2 taps without tedious paper forms. Your host is instantly alerted via automated SMS to welcome you.',
+          badge: '100% Confidential',
+        },
+      ],
+    },
+    how: {
+      title: 'How It Works',
+      subtitle: 'Your booking confirmed in under 60 seconds.',
+      steps: [
+        {
+          number: '01',
+          title: 'Pick your stay',
+          description: 'Select your preferred area (Almadies, Mermoz, Plateau, Keur Gorgui, Saly...) and furnished space.',
+          detail: 'Filter by amenities: AC, High-Speed WiFi, Smart TV, Mini Bar.',
+        },
+        {
+          number: '02',
+          title: 'Choose your exact hours',
+          description: 'Set 1h, 3h, 6h, 12h or 24h. Rates adjust transparently.',
+          detail: 'Save up to 70% compared to full overnight hotel rates.',
+        },
+        {
+          number: '03',
+          title: 'Confirm and receive access',
+          description: 'Pay via Wave, Orange Money or Credit Card. Room marks "Occupied" and you receive your door digicode instantly.',
+          detail: 'Transparent client service fee included at checkout.',
+        },
+      ],
+    },
+    host: {
+      tag: 'FOR PROPERTY OWNERS & HOSTS',
+      title: 'Monetize empty daytime hours with Waaxtu',
+      description: 'Boost your daily rental income by letting guests book your furnished studios during off-peak hours (10 AM - 5 PM).',
+      features: [
+        {
+          title: 'Multiply monthly rental revenue by up to 2.5x',
+          desc: 'Monetize vacant 10 AM - 5 PM slots by accommodating multiple short-term bookings in a single day.',
+        },
+        {
+          title: '0% commission for all property owners (100% of payout is yours)',
+          desc: 'No hidden platform fees or commission cuts. You retain 100% of your listed rental price.',
+        },
+        {
+          title: 'Automated calendar & SMS notifications',
+          desc: 'Real-time calendar synchronization with instant SMS notifications whenever a new booking is confirmed.',
+        },
+        {
+          title: 'Direct payouts to your Wave, Orange Money or Card account',
+          desc: 'Receive immediate automatic payouts straight to your preferred Mobile Money account or Bank Card in Senegal.',
+        },
+        {
+          title: 'Optional monthly subscription to boost your listing with 3x more visibility',
+          desc: 'Promote your properties at the top of search results across Dakar, Saly, and Thiès to triple guest inquiries.',
+        },
+      ],
+      calculatorTitle: 'Estimate Your Monthly Revenue',
+      studiosLabel: 'Number of furnished units',
+      locationLabel: 'Neighborhood',
+      estimatedEarnings: 'Potential Monthly Revenue:',
+      ctaHost: 'List My Property on App',
+    },
+    security: {
+      title: 'Trust, Transparency & Security',
+      subtitle: 'Rigorous safety standards built for Senegalese hosts and guests.',
+      items: [
+        {
+          title: 'Verified Property Owners',
+          desc: 'Every host submits official ID verification and proof of property tenancy.',
+        },
+        {
+          title: '0% Host Commission & Client Fee',
+          desc: 'Zero commission for property owners. A transparent service fee is applied to clients upon booking.',
+        },
+        {
+          title: 'Data Privacy Compliance (CDP Senegal)',
+          desc: 'Compliant with Senegal Data Protection Law No. 2008-12 and international standards.',
+        },
+        {
+          title: 'Real-time SMS Confirmations',
+          desc: 'Instant secure SMS alerts sent to both parties with access codes and exact GPS location.',
+        },
+      ],
+    },
+    testimonials: {
+      title: 'What Our Users Say',
+      subtitle: 'Over 15,000 hourly bookings completed across Senegal.',
+    },
+    footer: {
+      about: 'Waaxtu is Senegal\'s premier mobile app for flexible hourly stay reservations (1h to 24h).',
+      legal: 'Legal Notice',
+      privacy: 'Privacy Policy (CDP)',
+      terms: 'Host Terms of Service',
+      copyright: '© 2026 Waaxtu Senegal. All rights reserved.',
+    },
+  },
+};
+
+export const SAMPLE_LISTINGS: ListingSample[] = [
+  {
+    id: 'l1',
+    title: 'Studio Design Cozy & Climatisé',
+    neighborhood: 'Almadies',
+    city: 'Dakar',
+    image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80',
+    rating: 4.92,
+    reviewsCount: 84,
+    hourlyRates: {
+      '1h': 5000,
+      '3h': 12000,
+      '6h': 18000,
+      '12h': 25000,
+      '24h': 35000,
+    },
+    amenities: ['Climatisation', 'Smart TV Netflix', 'Wifi Fibre 100M', 'Frigo Bar', 'Digicode'],
+    hostName: 'Mamadou L.',
+    verified: true,
+    isPopular: true,
+  },
+  {
+    id: 'l2',
+    title: 'Appartement T2 Moderne & Discret',
+    neighborhood: 'Mermoz',
+    city: 'Dakar',
+    image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80',
+    rating: 4.88,
+    reviewsCount: 62,
+    hourlyRates: {
+      '1h': 6000,
+      '3h': 14000,
+      '6h': 20000,
+      '12h': 30000,
+      '24h': 42000,
+    },
+    amenities: ['Climatisation Inverter', 'Parking Privé', 'Chauffe-eau', 'Canapé Cuir', 'Balcon'],
+    hostName: 'Aïssatou D.',
+    verified: true,
+    isPopular: true,
+  },
+  {
+    id: 'l3',
+    title: 'Loft Executif Keur Gorgui',
+    neighborhood: 'Sacré-Cœur / Keur Gorgui',
+    city: 'Dakar',
+    image: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80',
+    rating: 4.95,
+    reviewsCount: 110,
+    hourlyRates: {
+      '1h': 7000,
+      '3h': 15000,
+      '6h': 22000,
+      '12h': 32000,
+      '24h': 45000,
+    },
+    amenities: ['Groupe Électrogène', 'Machine à café', 'Ascenseur', 'Wifi 200M', 'Vue panoramique'],
+    hostName: 'Cheikh N.',
+    verified: true,
+    isPopular: false,
+  },
+  {
+    id: 'l4',
+    title: 'Villa Studio avec Piscine & Calme',
+    neighborhood: 'Saly Niakh Niakhal',
+    city: 'Saly',
+    image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80',
+    rating: 4.98,
+    reviewsCount: 45,
+    hourlyRates: {
+      '1h': 8000,
+      '3h': 18000,
+      '6h': 25000,
+      '12h': 38000,
+      '24h': 55000,
+    },
+    amenities: ['Accès Piscine', 'Jardin Tropical', 'Sécurité 24/7', 'Proche Plage'],
+    hostName: 'Fatou K.',
+    verified: true,
+    isPopular: true,
+  },
+];
+
+export const TESTIMONIALS: Testimonial[] = [
+  {
+    id: 't1',
+    name: 'Ousmane S.',
+    role: 'client',
+    location: 'Dakar Plateau',
+    avatar: 'https://images.unsplash.com/photo-1522529599102-193c0d76b5b6?auto=format&fit=crop&w=150&q=80',
+    rating: 5,
+    comment: 'Entre deux rendez-vous pros aux Almadies, j\'ai pu réserver 3h dans un studio ultra propre pour travailler au calme avec la climatisation et la fibre. Paiement direct Wave, clé reçue par SMS en 20 secondes !',
+    tag: 'Client Vérifié (3h réservées)',
+  },
+  {
+    id: 't2',
+    name: 'Khadija M.',
+    role: 'bailleur',
+    location: 'Mermoz Pyrotechnie',
+    avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=150&q=80',
+    rating: 5,
+    comment: 'Mes 2 studios meublés étaient souvent vides entre 10h et 16h. Grâce à Waaxtu, je fais jusqu\'à 380 000 FCFA de revenus supplémentaires par mois en louant par tranche de 3h ou 6h à une clientèle très respectueuse.',
+    tag: 'Bailleur Waaxtu (2 studios)',
+  },
+  {
+    id: 't3',
+    name: 'Ibrahima B.',
+    role: 'client',
+    location: 'Keur Massar / Fann',
+    avatar: 'https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?auto=format&fit=crop&w=150&q=80',
+    rating: 5,
+    comment: 'L\'application est incroyablement simple. Pas besoin de carte de crédit internationale, le débit Wave se fait sans accroc. La discrétion est totale. Je recommande à 100% au Sénégal.',
+    tag: 'Client Vérifié (6h réservées)',
+  },
+];
+
+export const AB_TEST_VARIANTS: Record<'A' | 'B', ABTestVariant> = {
+  A: {
+    id: 'A',
+    name: 'Variante A (Orientation Discrétion & Flexibilité)',
+    heroHeadline: 'Votre espace privé, à l\'heure près.',
+    heroBadge: '📍 N°1 au Sénégal • Réservez de 1h à 24h',
+    ctaText: 'Télécharger l\'Application',
+  },
+  B: {
+    id: 'B',
+    name: 'Variante B (Orientation Économie & Prix Transparents FCFA)',
+    heroHeadline: 'Louez un logement meublé dès 5.000 FCFA pour 1h, 3h ou 6h.',
+    heroBadge: '⚡ Payer par Wave ou Orange Money',
+    ctaText: 'Installer Waaxtu Gratuitement',
+  },
+};

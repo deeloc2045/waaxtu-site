@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="50%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="chipGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#CA8A04"/>
+    </linearGradient>
+  </defs>
+  <!-- Background Squircle -->
+  <rect width="200" height="200" rx="44" fill="url(#cardBg)"/>
+  
+  <!-- Credit Card Shape inside -->
+  <g transform="translate(100, 100)">
+    <!-- Card Base -->
+    <rect x="-68" y="-46" width="136" height="92" rx="14" fill="#2563EB" stroke="#60A5FA" stroke-width="2"/>
+    
+    <!-- Magnetic strip accent or gradient overlay -->
+    <path d="M -68 -15 L 68 -15 L 68 0 L -68 0 Z" fill="#1D4ED8" opacity="0.6"/>
+    
+    <!-- Gold EMV Chip -->
+    <rect x="-48" y="-30" width="26" height="20" rx="4" fill="url(#chipGrad)" stroke="#A16207" stroke-width="1"/>
+    <!-- Chip contacts line -->
+    <line x1="-35" y1="-30" x2="-35" y2="-10" stroke="#854D0E" stroke-width="1"/>
+    <line x1="-48" y1="-20" x2="-22" y2="-20" stroke="#854D0E" stroke-width="1"/>
+    
+    <!-- Contactless wave icon -->
+    <path d="M -12 -28 A 12 12 0 0 1 -12 -12" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+    <path d="M -7 -25 A 8 8 0 0 1 -7 -15" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+    
+    <!-- Overlapping Mastercard / Visa-like circles at bottom right -->
+    <circle cx="28" cy="24" r="13" fill="#EF4444" opacity="0.9"/>
+    <circle cx="44" cy="24" r="13" fill="#F59E0B" opacity="0.9"/>
+    
+    <!-- Card numbers dots -->
+    <circle cx="-46" cy="24" r="2.5" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="-38" cy="24" r="2.5" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="-30" cy="24" r="2.5" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="-22" cy="24" r="2.5" fill="#FFFFFF" opacity="0.8"/>
+    
+    <text x="-4" y="27" font-family="monospace" font-size="11" font-weight="bold" fill="#FFFFFF" opacity="0.9">4023</text>
+  </g>
+</svg>
