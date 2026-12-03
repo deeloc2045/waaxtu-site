@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, ShieldCheck, UserCheck, Database, Building2, RefreshCw, Smartphone, Key, Lock, LogIn, LogOut, AlertCircle, CheckCircle2, Eye, EyeOff, Mail, Users, Megaphone, BarChart3, Film, Sparkles, Newspaper, Trash2 } from 'lucide-react';
-import { supabase, ADMIN_UID, PROJECT_NAME, ApkReleaseInfo, subscribeToApkInfo, updateApkReleaseInfo, SiteStats, subscribeToSiteStats } from '../lib/supabase';
+import { supabase, ADMIN_UID, ADMIN_EMAIL, PROJECT_NAME, ApkReleaseInfo, subscribeToApkInfo, updateApkReleaseInfo, SiteStats, subscribeToSiteStats } from '../lib/supabase';
 import { useToast } from '../contexts/ToastContext';
 import { AdminAdsManager } from './AdminAdsManager';
 import { AdminSeoManager } from './AdminSeoManager';
@@ -289,43 +289,68 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
     setLoggingIn(true);
 
-    setTimeout(() => {
-      const cleanEmail = emailInput.trim().toLowerCase();
-      const cleanPass = passwordInput.trim();
+    const cleanEmail = emailInput.trim().toLowerCase();
+    const cleanPass = passwordInput;
 
-      // Check password requirement
-      if (!cleanPass) {
-        setLoginError('Veuillez entrer votre mot de passe administrateur.');
+    if (!cleanEmail || !cleanPass) {
+      setLoginError('Veuillez entrer votre email et votre mot de passe administrateur.');
+      setLoggingIn(false);
+      return;
+    }
+
+    if (cleanEmail !== ADMIN_EMAIL.toLowerCase()) {
+      setLoginError('Accès refusé : cet email n\'est pas autorisé comme Super Administrateur.');
+      setLoggingIn(false);
+      return;
+    }
+
+    if (!supabase) {
+      setLoginError('Supabase n\'est pas configuré.');
+      setLoggingIn(false);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: cleanPass,
+      });
+
+      if (error || !data.user) {
+        setLoginError('Email ou mot de passe incorrect.');
         setLoggingIn(false);
         return;
       }
 
-      // Valid if email is provided AND password matches acceptable admin keys
-      if (
-        cleanEmail.length > 0 &&
-        (cleanPass === 'admin' ||
-         cleanPass === 'waaxtu2026' ||
-         cleanPass === ADMIN_UID ||
-         cleanPass === 'TsmjruygbCZOlbhE6dtR3hq9HYG2')
-      ) {
-        setIsAuthenticated(true);
-        setLoginError('');
-      } else {
-        setLoginError('Mot de passe ou email incorrect.');
+      if (data.user.id !== ADMIN_UID) {
+        await supabase.auth.signOut();
+        setLoginError('Accès refusé : UID administrateur non reconnu.');
+        setLoggingIn(false);
+        return;
       }
+
+      setIsAuthenticated(true);
+      setLoginError('');
+    } catch (err: any) {
+      console.error('Supabase admin login error:', err);
+      setLoginError('Erreur de connexion à Supabase Auth.');
+    } finally {
       setLoggingIn(false);
-    }, 600);
+    }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setIsAuthenticated(false);
     setPasswordInput('');
     sessionStorage.removeItem('waaxtu_admin_auth');
+    if (supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
   };
 
   const handleUpdateApk = async (e: React.FormEvent) => {
@@ -340,11 +365,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
         fileName: `Waaxtu_v${adminVersion.trim()}.apk`,
         releaseDate: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
       });
-      setStatusMsg('✅ Version APK mise à jour avec succès dans Firestore !');
+      setStatusMsg('✅ Version APK mise à jour avec succès dans Supabase !');
       toast('Version APK mise à jour avec succès !');
       setTimeout(() => setStatusMsg(''), 4000);
     } catch (e) {
-      setStatusMsg('❌ Erreur de sauvegarde Firestore.');
+      setStatusMsg('❌ Erreur de sauvegarde Supabase.');
       toast('Erreur lors de la mise à jour de la version APK.', 'error');
     } finally {
       setSavingApk(false);

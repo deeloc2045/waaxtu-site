@@ -1,6 +1,7 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-export const ADMIN_UID = 'TsmjruygbCZOlbhE6dtR3hq9HYG2';
+export const ADMIN_UID = 'e6224cec-fc0a-40f1-888c-7180f44186ff';
+export const ADMIN_EMAIL = 'deeloc2045@gmail.com';
 export const PROJECT_NAME = 'Waaxtu Sénégal (Supabase Self-Hosted)';
 export const STORAGE_BUCKET = import.meta.env.VITE_SUPABASE_STORAGE_BUCKET || 'waaxtu-media';
 
