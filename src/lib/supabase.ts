@@ -104,7 +104,7 @@ export const DEFAULT_APK_RELEASE: ApkReleaseInfo = {
   buildNumber: 12,
   fileName: 'Waaxtu_Senegal_v1.2.0.apk',
   fileSize: '18.4 MB',
-  downloadUrl: 'https://lh3.googleusercontent.com/d/1mb3MwWPbJEUMmZAhJhe8U32U9lUmF-ig',
+  downloadUrl: 'https://drive.usercontent.google.com/download?id=1mb3MwWPbJEUMmZAhJhe8U32U9lUmF-ig&export=download&confirm=t',
   totalDownloads: 1420,
   releaseDate: '27 Juillet 2026',
   minAndroidVersion: 'Android 7.0 (API 24)',

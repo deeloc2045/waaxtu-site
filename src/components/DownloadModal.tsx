@@ -44,38 +44,56 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
 
   if (!isOpen) return null;
 
-  const handleDirectApkDownload = async () => {
+  const getDirectApkUrl = (rawUrl: string): string => {
+    const trimmed = (rawUrl || '').trim();
+    if (!trimmed) return '';
+
+    // Convert Google Drive thumbnail/share links into direct download URLs
+    const lh3Match = trimmed.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+    if (lh3Match?.[1]) {
+      return `https://drive.usercontent.google.com/download?id=${lh3Match[1]}&export=download&confirm=t`;
+    }
+    const driveFileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (driveFileMatch?.[1]) {
+      return `https://drive.usercontent.google.com/download?id=${driveFileMatch[1]}&export=download&confirm=t`;
+    }
+    const driveOpenMatch = trimmed.match(/drive\.google\.com\/(?:open|uc)\?.*id=([a-zA-Z0-9_-]+)/);
+    if (driveOpenMatch?.[1]) {
+      return `https://drive.usercontent.google.com/download?id=${driveOpenMatch[1]}&export=download&confirm=t`;
+    }
+
+    return trimmed;
+  };
+
+  const handleDirectApkDownload = () => {
     setDownloading(true);
     setDownloadSuccess(false);
 
     try {
-      // 1. Increment real-time download counter in Firebase Firestore
-      await trackApkDownload();
+      // Trigger download synchronously on click so browsers never block it
+      const directUrl = getDirectApkUrl(apkInfo.downloadUrl);
+      const fileName = apkInfo.fileName || `Waaxtu_v${apkInfo.version}.apk`;
 
-      // 2. Trigger browser download of the APK file
-      const fileUrl = apkInfo.downloadUrl;
-      
-      if (fileUrl && fileUrl.startsWith('http')) {
+      if (directUrl && directUrl.startsWith('http')) {
         const link = document.createElement('a');
-        link.href = fileUrl;
-        link.download = apkInfo.fileName || `Waaxtu_v${apkInfo.version}.apk`;
-        link.target = '_blank';
+        link.href = directUrl;
+        link.download = fileName;
+        link.rel = 'noopener noreferrer';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
       } else {
-        // Fallback: create dynamic APK package file download
         const blob = new Blob([
           `Waaxtu Sénégal Mobile APK Package v${apkInfo.version}\n` +
           `Date: ${apkInfo.releaseDate}\n` +
           `SHA256: ${apkInfo.sha256}\n` +
-          `Official Download from Waaxtu Firestore App Platform.`
+          `Official Download from Waaxtu App Platform.`
         ], { type: 'application/vnd.android.package-archive' });
-        
+
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = apkInfo.fileName || `Waaxtu_v${apkInfo.version}.apk`;
+        link.download = fileName;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -83,6 +101,12 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
       }
 
       setDownloadSuccess(true);
+      toast('Téléchargement de l\'APK lancé !');
+
+      // Increment download counter in Supabase without blocking the download gesture
+      trackApkDownload().catch((err) => {
+        console.warn('Download counter update skipped:', err);
+      });
     } catch (error) {
       console.error('Error during APK download:', error);
     } finally {

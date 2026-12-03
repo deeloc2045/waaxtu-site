@@ -30,7 +30,7 @@ INSERT INTO public.app_downloads (
   12,
   'Waaxtu_Senegal_v1.2.0.apk',
   '18.4 MB',
-  'https://lh3.googleusercontent.com/d/1mb3MwWPbJEUMmZAhJhe8U32U9lUmF-ig',
+  'https://drive.usercontent.google.com/download?id=1mb3MwWPbJEUMmZAhJhe8U32U9lUmF-ig&export=download&confirm=t',
   1420,
   '27 Juillet 2026',
   'Android 7.0 (API 24)',
