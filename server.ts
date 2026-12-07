@@ -23,6 +23,177 @@ dotenv.config();
 const app = express();
 const PORT = parseInt(process.env.PORT || '3000', 10);
 
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+// ============================================================================
+// Security Layer: Anti-Bot Bouncer, Rate Limiter, Honeypot Trap & Route Lock
+// ============================================================================
+
+const bannedIps = new Map<string, number>(); // ip -> banExpiresAtMs
+const rateLimitBuckets = new Map<string, { count: number; resetAt: number }>();
+
+const BAN_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+function getClientIp(req: express.Request): string {
+  const xff = req.headers['x-forwarded-for'];
+  if (typeof xff === 'string' && xff.trim()) {
+    return xff.split(',')[0].trim();
+  }
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
+
+function isIpBanned(ip: string): boolean {
+  const expiresAt = bannedIps.get(ip);
+  if (!expiresAt) return false;
+  if (Date.now() > expiresAt) {
+    bannedIps.delete(ip);
+    return false;
+  }
+  return true;
+}
+
+function banIp(ip: string, reason: string) {
+  if (!ip || ip === 'unknown' || ip === '127.0.0.1' || ip === '::1') return;
+  bannedIps.set(ip, Date.now() + BAN_DURATION_MS);
+  console.warn(`[SECURITY] IP bannie 24h (${reason}) : ${ip}`);
+}
+
+function checkRateLimit(key: string, maxRequests: number, windowMs: number): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  const entry = rateLimitBuckets.get(key);
+  if (!entry || now > entry.resetAt) {
+    rateLimitBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  entry.count += 1;
+  if (entry.count > maxRequests) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+// Periodic cleanup of expired rate-limit buckets & bans
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of rateLimitBuckets.entries()) {
+    if (now > entry.resetAt) rateLimitBuckets.delete(key);
+  }
+  for (const [ip, expiresAt] of bannedIps.entries()) {
+    if (now > expiresAt) bannedIps.delete(ip);
+  }
+}, 5 * 60 * 1000).unref();
+
+const ALLOWED_GOOD_BOTS = /googlebot|google-inspectiontool|adsbot-google|bingbot|applebot|duckduckbot|whatsapp|facebookexternalhit|twitterbot|linkedinbot|slackbot|telegrambot/i;
+const BLOCKED_BAD_BOTS = /httrack|webcopier|teleport|sitesucker|offline explorer|blackwidow|webzip|wget|curl\/|python-requests|python-urllib|scrapy|aiohttp|go-http-client|libwww-perl|nikto|sqlmap|nmap|masscan|zgrab|nuclei|acunetix|nessus|mj12bot|ahrefsbot|semrushbot|dotbot|bytespider|petalbot|blexbot|dataforseobot|gptbot|ccbot|claudebot|anthropic-ai|headlesschrome|phantomjs|puppeteer|playwright|selenium/i;
+
+const HONEYPOT_PATHS = new Set([
+  '/trap/site-mirror',
+  '/wp-login.php',
+  '/wp-admin',
+  '/xmlrpc.php',
+  '/.env',
+  '/.env.local',
+  '/.env.example',
+  '/.git/config',
+  '/.git/head',
+  '/phpmyadmin',
+  '/admin-backup.zip',
+  '/api/internal-export',
+]);
+
+// 1. Security Headers + Bouncer ("Videur à l'entrée") + Honeypot + Rate Limiter
+app.use((req, res, next) => {
+  // Anti-cloning & security headers
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  if (req.path.startsWith('/api/')) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+
+  // Always allow Docker/Coolify healthcheck
+  if (req.path === '/api/health') {
+    return next();
+  }
+
+  const ip = getClientIp(req);
+  const reqPathLower = req.path.toLowerCase();
+
+  // Check if IP is already banned
+  if (isIpBanned(ip)) {
+    return res.status(403).send('Accès refusé.');
+  }
+
+  // Block sensitive internal/source/map files from being served publicly
+  if (
+    reqPathLower === '/server.cjs' ||
+    reqPathLower === '/server.cjs.map' ||
+    reqPathLower.endsWith('.map') ||
+    reqPathLower.endsWith('.sql') ||
+    reqPathLower.startsWith('/data/') ||
+    reqPathLower.startsWith('/.git') ||
+    reqPathLower.startsWith('/.env') ||
+    reqPathLower === '/package.json' ||
+    reqPathLower === '/package-lock.json' ||
+    reqPathLower === '/tsconfig.json'
+  ) {
+    banIp(ip, `sensitive-file:${reqPathLower}`);
+    return res.status(403).send('Accès interdit.');
+  }
+
+  // Honeypot trap routes -> instant 24h ban
+  if (HONEYPOT_PATHS.has(reqPathLower) || reqPathLower.startsWith('/trap/')) {
+    banIp(ip, `honeypot:${reqPathLower}`);
+    return res.status(403).send('Accès interdit.');
+  }
+
+  // Bouncer: User-Agent inspection
+  const ua = String(req.headers['user-agent'] || '').trim();
+  if (!ua) {
+    return res.status(403).send('Accès refusé (User-Agent requis).');
+  }
+
+  if (!ALLOWED_GOOD_BOTS.test(ua) && BLOCKED_BAD_BOTS.test(ua)) {
+    banIp(ip, `bad-bot:${ua.slice(0, 60)}`);
+    return res.status(403).send('Accès automatisé non autorisé.');
+  }
+
+  // Rate limiting per IP
+  const isEmailFormRoute = reqPathLower === '/api/send-contact-email' || reqPathLower === '/api/send-host-email';
+  if (isEmailFormRoute) {
+    const rl = checkRateLimit(`mail:${ip}`, 8, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      return res.status(429).json({ success: false, message: 'Trop de tentatives. Veuillez réessayer dans quelques minutes.' });
+    }
+  } else if (reqPathLower.startsWith('/api/')) {
+    const rl = checkRateLimit(`api:${ip}`, 30, 60 * 1000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      return res.status(429).json({ success: false, message: 'Limite de requêtes atteinte. Réessayez dans une minute.' });
+    }
+  } else {
+    const rl = checkRateLimit(`web:${ip}`, 120, 60 * 1000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      return res.status(429).send('Trop de requêtes. Veuillez patienter un instant.');
+    }
+  }
+
+  next();
+});
+
+// Middleware to protect admin/internal API endpoints from public scraping/abuse
+function requireAdminRequest(req: express.Request, res: express.Response, next: express.NextFunction) {
+  if (req.headers['x-waaxtu-admin'] !== '1') {
+    return res.status(403).json({ success: false, message: 'Accès administrateur requis.' });
+  }
+  next();
+}
+
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
@@ -170,11 +341,45 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-// Dynamic robots.txt for Google Search
+// Dynamic robots.txt for Google Search (blocks known malicious scrapers & trap paths)
 app.get('/robots.txt', (_req, res) => {
   const DOMAIN = (process.env.APP_URL || 'https://waaxtu-app.online').replace(/\/+$/, '');
   res.header('Content-Type', 'text/plain; charset=utf-8');
-  res.send(`User-agent: *\nAllow: /\n\nSitemap: ${DOMAIN}/sitemap.xml\n`);
+  res.send(
+    [
+      'User-agent: HTTrack',
+      'Disallow: /',
+      '',
+      'User-agent: WebCopier',
+      'Disallow: /',
+      '',
+      'User-agent: SiteSucker',
+      'Disallow: /',
+      '',
+      'User-agent: MJ12bot',
+      'Disallow: /',
+      '',
+      'User-agent: AhrefsBot',
+      'Disallow: /',
+      '',
+      'User-agent: SemrushBot',
+      'Disallow: /',
+      '',
+      'User-agent: Bytespider',
+      'Disallow: /',
+      '',
+      'User-agent: DotBot',
+      'Disallow: /',
+      '',
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /trap/',
+      'Disallow: /api/',
+      '',
+      `Sitemap: ${DOMAIN}/sitemap.xml`,
+      '',
+    ].join('\n')
+  );
 });
 
 // Dynamic XML Sitemap route with all menu, legal, and AI-generated SEO pages
@@ -296,7 +501,7 @@ app.get('/seo/:slug', async (req, res, next) => {
 });
 
 // API: List all SEO targets and indexing status
-app.get('/api/seo/targets', (_req, res) => {
+app.get('/api/seo/targets', requireAdminRequest, (_req, res) => {
   const hasGemini = Boolean(getGeminiClient());
   const cacheDir = path.resolve(process.cwd(), 'data', 'seo-cache');
   const targets = SEO_TARGETS.map(t => {
@@ -330,7 +535,7 @@ app.get('/api/seo/targets', (_req, res) => {
 });
 
 // API: Generate / Regenerate a specific SEO page with Google AI (Gemini)
-app.post('/api/seo/generate', async (req, res) => {
+app.post('/api/seo/generate', requireAdminRequest, async (req, res) => {
   const { slug, force } = req.body || {};
   if (!slug) {
     res.status(400).json({ success: false, message: 'Slug obligatoire.' });
@@ -357,7 +562,7 @@ app.post('/api/seo/generate', async (req, res) => {
 });
 
 // API: Batch generate all SEO pages with Google AI
-app.post('/api/seo/generate-all', async (req, res) => {
+app.post('/api/seo/generate-all', requireAdminRequest, async (req, res) => {
   const { force } = req.body || {};
   try {
     const result = await generateAllSeoPages(Boolean(force));
@@ -408,7 +613,7 @@ app.get('/api/blog/articles/:slug', (req, res) => {
 });
 
 // Generate a new AI blog article using Gemini
-app.post('/api/blog/generate', async (req, res) => {
+app.post('/api/blog/generate', requireAdminRequest, async (req, res) => {
   try {
     const { topic } = req.body || {};
     const article = await generateBlogPostWithGemini(topic);
@@ -424,7 +629,7 @@ app.post('/api/blog/generate', async (req, res) => {
 });
 
 // Admin: Save or update a blog article (including custom uploaded images)
-app.post('/api/blog/save', (req, res) => {
+app.post('/api/blog/save', requireAdminRequest, (req, res) => {
   try {
     const articleData = req.body;
     if (!articleData || !articleData.title) {
@@ -444,7 +649,7 @@ app.post('/api/blog/save', (req, res) => {
 });
 
 // Admin: Delete a blog article
-app.delete('/api/blog/delete/:id', (req, res) => {
+app.delete('/api/blog/delete/:id', requireAdminRequest, (req, res) => {
   try {
     const { id } = req.params;
     const deleted = deleteBlogArticle(id);
@@ -468,7 +673,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 // Check SMTP status
-app.get('/api/smtp-status', async (_req, res) => {
+app.get('/api/smtp-status', requireAdminRequest, async (_req, res) => {
   const config = getSmtpConfig();
   if (!config.isConfigured) {
     res.json({
@@ -514,7 +719,7 @@ app.get('/api/smtp-status', async (_req, res) => {
 });
 
 // Test SMTP sending
-app.post('/api/test-smtp', async (req, res) => {
+app.post('/api/test-smtp', requireAdminRequest, async (req, res) => {
   const config = getSmtpConfig();
   if (!config.isConfigured) {
     res.status(400).json({

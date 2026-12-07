@@ -55,7 +55,9 @@ export const AdminSeoManager: React.FC = () => {
   const fetchSeoTargets = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/seo/targets');
+      const res = await fetch('/api/seo/targets', {
+        headers: { 'x-waaxtu-admin': '1' },
+      });
       if (res.ok) {
         const contentType = res.headers.get('content-type') || '';
         if (contentType.includes('application/json')) {
@@ -88,7 +90,7 @@ export const AdminSeoManager: React.FC = () => {
     try {
       const res = await fetch('/api/seo/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-waaxtu-admin': '1' },
         body: JSON.stringify({ slug, force: true }),
       });
       if (res.ok) {
@@ -115,7 +117,7 @@ export const AdminSeoManager: React.FC = () => {
     try {
       const res = await fetch('/api/seo/generate-all', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-waaxtu-admin': '1' },
         body: JSON.stringify({ force: true }),
       });
       if (res.ok) {

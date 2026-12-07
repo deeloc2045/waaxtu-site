@@ -105,7 +105,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
   const fetchSmtpStatus = async () => {
     setCheckingSmtp(true);
     try {
-      const res = await fetch('/api/smtp-status');
+      const res = await fetch('/api/smtp-status', {
+        headers: { 'x-waaxtu-admin': '1' },
+      });
       const data = await res.json();
       setSmtpStatus(data);
     } catch {
@@ -121,7 +123,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
     try {
       const res = await fetch('/api/test-smtp', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-waaxtu-admin': '1' },
         body: JSON.stringify({ to: targetEmail }),
       });
       const data = await res.json();

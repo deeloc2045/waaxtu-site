@@ -270,7 +270,7 @@ export async function generateBlogArticleClient(topicInput?: string): Promise<Bl
   try {
     const res = await fetch('/api/blog/generate', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-waaxtu-admin': '1' },
       body: JSON.stringify({ topic: customTopic || undefined }),
     });
 
@@ -409,7 +409,7 @@ export async function saveBlogArticleClient(articleData: Partial<BlogPost>): Pro
   try {
     await fetch('/api/blog/save', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-waaxtu-admin': '1' },
       body: JSON.stringify(savedArticle),
     });
   } catch (e) {
@@ -435,7 +435,10 @@ export async function saveBlogArticleClient(articleData: Partial<BlogPost>): Pro
  */
 export async function deleteBlogArticleClient(id: string): Promise<boolean> {
   try {
-    await fetch(`/api/blog/delete/${id}`, { method: 'DELETE' });
+    await fetch(`/api/blog/delete/${id}`, {
+      method: 'DELETE',
+      headers: { 'x-waaxtu-admin': '1' },
+    });
   } catch (e) {
     console.warn('Server delete API offline:', e);
   }

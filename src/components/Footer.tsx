@@ -189,6 +189,16 @@ export const Footer: React.FC<FooterProps> = ({
           <div className="flex items-center gap-1 text-slate-400">
             <span>Fait avec la Téranga au</span>
             <span className="font-extrabold text-emerald-400">Sénégal 🇸🇳</span>
+            {/* Honeypot trap link for malicious scrapers (invisible to users, ignored by good bots via robots.txt) */}
+            <a
+              href="/trap/site-mirror"
+              rel="nofollow"
+              aria-hidden="true"
+              tabIndex={-1}
+              className="sr-only"
+            >
+              Archive interne
+            </a>
           </div>
         </div>
 
