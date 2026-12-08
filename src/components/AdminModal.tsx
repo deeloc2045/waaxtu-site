@@ -45,6 +45,7 @@ interface PartnershipContact {
 export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
   // Authentication state - always start unauthenticated when modal opens
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isAdminLocked, setIsAdminLocked] = useState<boolean>(false);
   
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
@@ -144,6 +145,41 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
       fetchSmtpStatus();
     }
   }, [isAuthenticated, activeTab]);
+
+  // Poll admin lockdown status while modal is open and force logout if locked
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let cancelled = false;
+    const checkLockStatus = async () => {
+      try {
+        const res = await fetch('/api/admin/lock-status');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        const locked = Boolean(data?.locked);
+        setIsAdminLocked(locked);
+        if (locked) {
+          setIsAuthenticated(false);
+          setPasswordInput('');
+          sessionStorage.removeItem('waaxtu_admin_auth');
+          setLoginError('Administration verrouillée par le propriétaire. Toute modification est suspendue jusqu’à réouverture.');
+          if (supabase) {
+            supabase.auth.signOut().catch(() => {});
+          }
+        }
+      } catch {
+        // Ignore network glitch
+      }
+    };
+
+    checkLockStatus();
+    const interval = setInterval(checkLockStatus, 8000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [isOpen]);
 
   // Always reset authentication state when modal opens or closes
   useEffect(() => {
@@ -296,6 +332,23 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
     setLoginError('');
     setLoggingIn(true);
 
+    try {
+      const lockRes = await fetch('/api/admin/lock-status');
+      if (lockRes.ok) {
+        const lockData = await lockRes.json();
+        if (lockData?.locked) {
+          setIsAdminLocked(true);
+          setIsAuthenticated(false);
+          setLoginError('Administration verrouillée par le propriétaire. Toute modification est refusée jusqu’à réouverture.');
+          setLoggingIn(false);
+          return;
+        }
+        setIsAdminLocked(false);
+      }
+    } catch {
+      // Proceed if status endpoint unavailable in pure static mode
+    }
+
     const cleanEmail = emailInput.trim().toLowerCase();
     const cleanPass = passwordInput;
 
@@ -440,6 +493,17 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
         {/* LOGIN SCREEN WHEN NOT AUTHENTICATED */}
         {!isAuthenticated ? (
           <div className="py-6 space-y-6">
+            {isAdminLocked && (
+              <div className="bg-rose-50 border border-rose-300 text-rose-900 p-4 rounded-2xl text-xs font-bold flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-extrabold">Espace Administrateur Verrouillé</div>
+                  <p className="font-medium text-rose-700 mt-1">
+                    Le mode blocage d’urgence est activé. Toutes les sessions ont été déconnectées et aucune modification n’est autorisée jusqu’à réouverture manuelle.
+                  </p>
+                </div>
+              </div>
+            )}
             <div className="bg-gradient-to-br from-purple-900 to-slate-900 text-white p-5 rounded-2xl shadow-lg border border-purple-500/20 space-y-2">
               <div className="flex items-center gap-2 text-xs font-black uppercase text-orange-400">
                 <Lock className="w-4 h-4 text-orange-400" />

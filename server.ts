@@ -1,6 +1,7 @@
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'node:crypto';
 import dns from 'node:dns';
 import dotenv from 'dotenv';
 
@@ -191,8 +192,145 @@ function requireAdminRequest(req: express.Request, res: express.Response, next: 
   if (req.headers['x-waaxtu-admin'] !== '1') {
     return res.status(403).json({ success: false, message: 'Accès administrateur requis.' });
   }
+  if (adminLockState.locked) {
+    return res.status(423).json({
+      success: false,
+      locked: true,
+      message: 'Administration verrouillée : toute modification est refusée jusqu’à réouverture.',
+    });
+  }
   next();
 }
+
+// ============================================================================
+// Emergency Admin Lockdown ("Adresse de blocage")
+// ============================================================================
+
+const LOCKDOWN_FILE = path.join(process.cwd(), 'data', 'admin-lockdown.json');
+
+interface AdminLockState {
+  locked: boolean;
+  lockedAt: string | null;
+  lockedByIp: string | null;
+}
+
+function loadAdminLockState(): AdminLockState {
+  try {
+    if (fs.existsSync(LOCKDOWN_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(LOCKDOWN_FILE, 'utf-8'));
+      return {
+        locked: Boolean(parsed?.locked),
+        lockedAt: parsed?.lockedAt || null,
+        lockedByIp: parsed?.lockedByIp || null,
+      };
+    }
+  } catch (err) {
+    console.warn('[SECURITY] Impossible de lire admin-lockdown.json:', err);
+  }
+  return { locked: false, lockedAt: null, lockedByIp: null };
+}
+
+function saveAdminLockState(state: AdminLockState) {
+  try {
+    const dir = path.dirname(LOCKDOWN_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(LOCKDOWN_FILE, JSON.stringify(state, null, 2), 'utf-8');
+  } catch (err) {
+    console.warn('[SECURITY] Impossible de sauvegarder admin-lockdown.json:', err);
+  }
+}
+
+let adminLockState: AdminLockState = loadAdminLockState();
+
+function verifyLockdownKey(providedKey: string): boolean {
+  const configuredKey = (process.env.ADMIN_LOCKDOWN_KEY || '').trim();
+  if (!configuredKey || !providedKey) return false;
+  const a = Buffer.from(configuredKey, 'utf-8');
+  const b = Buffer.from(providedKey.trim(), 'utf-8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function extractLockdownKey(req: express.Request): string {
+  const headerKey = req.headers['x-lockdown-key'];
+  if (typeof headerKey === 'string' && headerKey.trim()) return headerKey.trim();
+  if (typeof req.body?.key === 'string' && req.body.key.trim()) return req.body.key.trim();
+  if (typeof req.query?.key === 'string' && req.query.key.trim()) return req.query.key.trim();
+  return '';
+}
+
+function handleLockdownTrigger(req: express.Request, res: express.Response, shouldLock: boolean) {
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`lockdown:${ip}`, 5, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    return res.status(429).json({ success: false, message: 'Trop de tentatives. Réessayez plus tard.' });
+  }
+
+  if (!(process.env.ADMIN_LOCKDOWN_KEY || '').trim()) {
+    return res.status(503).json({
+      success: false,
+      message: 'ADMIN_LOCKDOWN_KEY non configurée dans les variables d’environnement.',
+    });
+  }
+
+  const provided = extractLockdownKey(req);
+  if (!verifyLockdownKey(provided)) {
+    return res.status(403).json({ success: false, message: 'Clé de blocage invalide.' });
+  }
+
+  adminLockState = shouldLock
+    ? { locked: true, lockedAt: new Date().toISOString(), lockedByIp: ip }
+    : { locked: false, lockedAt: null, lockedByIp: null };
+
+  saveAdminLockState(adminLockState);
+  console.warn(`[SECURITY] Admin lockdown ${shouldLock ? 'ACTIVÉ' : 'DÉSACTIVÉ'} par ${ip}`);
+
+  return res.json({
+    success: true,
+    locked: adminLockState.locked,
+    lockedAt: adminLockState.lockedAt,
+    message: shouldLock
+      ? 'Blocage activé : tous les administrateurs sont déconnectés et toute modification est refusée jusqu’à réouverture.'
+      : 'Blocage levé : l’administration est de nouveau accessible.',
+  });
+}
+
+// Public read-only check used by AdminModal to enforce immediate logout
+app.get('/api/admin/lock-status', (_req, res) => {
+  res.json({
+    locked: adminLockState.locked,
+    lockedAt: adminLockState.lockedAt,
+  });
+});
+
+// Trigger emergency lockdown (supports GET ?key=... or POST { key } / header x-lockdown-key)
+app.get('/api/admin/lockdown', (req, res) => handleLockdownTrigger(req, res, true));
+app.post('/api/admin/lockdown', (req, res) => handleLockdownTrigger(req, res, true));
+
+// Reopen admin access manually with the same secret key
+app.get('/api/admin/unlock', (req, res) => handleLockdownTrigger(req, res, false));
+app.post('/api/admin/unlock', (req, res) => handleLockdownTrigger(req, res, false));
+
+// Refuse any mutating /api/* request while locked (except unlock/lockdown)
+app.use('/api', (req, res, next) => {
+  if (
+    adminLockState.locked &&
+    req.method !== 'GET' &&
+    req.method !== 'HEAD' &&
+    req.path !== '/admin/unlock' &&
+    req.path !== '/admin/lockdown'
+  ) {
+    return res.status(423).json({
+      success: false,
+      locked: true,
+      message: 'Site en mode verrouillage : toute modification est refusée jusqu’à réouverture.',
+    });
+  }
+  next();
+});
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
