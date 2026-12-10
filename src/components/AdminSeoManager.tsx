@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getAdminAccessToken } from '../lib/supabase';
 import {
   Sparkles,
   Globe,
@@ -55,8 +56,9 @@ export const AdminSeoManager: React.FC = () => {
   const fetchSeoTargets = async () => {
     setLoading(true);
     try {
+      const token = await getAdminAccessToken();
       const res = await fetch('/api/seo/targets', {
-        headers: { 'x-waaxtu-admin': '1' },
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (res.ok) {
         const contentType = res.headers.get('content-type') || '';
@@ -88,9 +90,13 @@ export const AdminSeoManager: React.FC = () => {
   const handleGenerateSingle = async (slug: string) => {
     setGeneratingSlug(slug);
     try {
+      const token = await getAdminAccessToken();
       const res = await fetch('/api/seo/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-waaxtu-admin': '1' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ slug, force: true }),
       });
       if (res.ok) {
@@ -115,9 +121,13 @@ export const AdminSeoManager: React.FC = () => {
   const handleGenerateAll = async () => {
     setGeneratingAll(true);
     try {
+      const token = await getAdminAccessToken();
       const res = await fetch('/api/seo/generate-all', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-waaxtu-admin': '1' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ force: true }),
       });
       if (res.ok) {

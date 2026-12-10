@@ -1,4 +1,5 @@
 import { BlogPost } from '../components/BlogSection';
+import { getAdminAccessToken } from './supabase';
 
 export const SEEDED_ARTICLES: BlogPost[] = [
   {
@@ -268,9 +269,13 @@ export async function generateBlogArticleClient(topicInput?: string): Promise<Bl
 
   // Step 1: Attempt server API call first
   try {
+    const token = await getAdminAccessToken();
     const res = await fetch('/api/blog/generate', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-waaxtu-admin': '1' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify({ topic: customTopic || undefined }),
     });
 
@@ -407,9 +412,13 @@ export async function saveBlogArticleClient(articleData: Partial<BlogPost>): Pro
   }
 
   try {
+    const token = await getAdminAccessToken();
     await fetch('/api/blog/save', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-waaxtu-admin': '1' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify(savedArticle),
     });
   } catch (e) {
@@ -435,9 +444,10 @@ export async function saveBlogArticleClient(articleData: Partial<BlogPost>): Pro
  */
 export async function deleteBlogArticleClient(id: string): Promise<boolean> {
   try {
+    const token = await getAdminAccessToken();
     await fetch(`/api/blog/delete/${id}`, {
       method: 'DELETE',
-      headers: { 'x-waaxtu-admin': '1' },
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
   } catch (e) {
     console.warn('Server delete API offline:', e);

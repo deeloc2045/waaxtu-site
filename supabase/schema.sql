@@ -156,11 +156,40 @@ BEGIN
 END;
 $$;
 
+-- 7. Table : audit_logs (Journalisation de sécurité & tentatives brute-force)
+CREATE TABLE IF NOT EXISTS public.audit_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_type TEXT NOT NULL,
+  ip_address TEXT,
+  email TEXT,
+  user_agent TEXT,
+  details JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- ============================================================================
--- Row Level Security (RLS)
--- Note : Pour conserver le même modèle d'accès que la config initiale,
--- les tables sont accessibles via la clé anon (et protégées côté UI Admin).
--- Vous pouvez restreindre davantage les politiques selon vos besoins.
+-- Attribution du rôle super_admin dans auth.users (JWT app_metadata)
+-- ============================================================================
+UPDATE auth.users
+SET raw_app_meta_data = COALESCE(raw_app_meta_data, '{}'::jsonb) || '{"role": "super_admin"}'::jsonb
+WHERE email = 'deeloc2045@gmail.com';
+
+-- Fonction helper RLS pour vérifier le rôle super_admin
+CREATE OR REPLACE FUNCTION public.is_super_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+AS $$
+  SELECT COALESCE(
+    (auth.jwt() -> 'app_metadata' ->> 'role') = 'super_admin'
+    OR auth.email() = 'deeloc2045@gmail.com',
+    false
+  );
+$$;
+
+-- ============================================================================
+-- Row Level Security (RLS) STRICTE
 -- ============================================================================
 
 ALTER TABLE public.app_downloads ENABLE ROW LEVEL SECURITY;
@@ -169,25 +198,55 @@ ALTER TABLE public.hotel_ads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.host_registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partnership_contacts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
--- Politiques permissives pour le fonctionnement public + AdminModal
+-- app_downloads : lecture publique, écriture réservée au super_admin
 DROP POLICY IF EXISTS "Allow all on app_downloads" ON public.app_downloads;
-CREATE POLICY "Allow all on app_downloads" ON public.app_downloads FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public read app_downloads" ON public.app_downloads;
+DROP POLICY IF EXISTS "Admin write app_downloads" ON public.app_downloads;
+CREATE POLICY "Public read app_downloads" ON public.app_downloads FOR SELECT USING (true);
+CREATE POLICY "Admin write app_downloads" ON public.app_downloads FOR ALL USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
 
+-- site_stats : lecture publique, modifications via RPC SECURITY DEFINER ou super_admin
 DROP POLICY IF EXISTS "Allow all on site_stats" ON public.site_stats;
-CREATE POLICY "Allow all on site_stats" ON public.site_stats FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public read site_stats" ON public.site_stats;
+DROP POLICY IF EXISTS "Admin write site_stats" ON public.site_stats;
+CREATE POLICY "Public read site_stats" ON public.site_stats FOR SELECT USING (true);
+CREATE POLICY "Admin write site_stats" ON public.site_stats FOR ALL USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
 
+-- hotel_ads : lecture publique des annonces actives, gestion complète par super_admin
 DROP POLICY IF EXISTS "Allow all on hotel_ads" ON public.hotel_ads;
-CREATE POLICY "Allow all on hotel_ads" ON public.hotel_ads FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public read active hotel_ads" ON public.hotel_ads;
+DROP POLICY IF EXISTS "Admin manage hotel_ads" ON public.hotel_ads;
+CREATE POLICY "Public read active hotel_ads" ON public.hotel_ads FOR SELECT USING (is_active = true OR public.is_super_admin());
+CREATE POLICY "Admin manage hotel_ads" ON public.hotel_ads FOR ALL USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
 
+-- host_registrations : dépôt public uniquement (INSERT), lecture/gestion par super_admin
 DROP POLICY IF EXISTS "Allow all on host_registrations" ON public.host_registrations;
-CREATE POLICY "Allow all on host_registrations" ON public.host_registrations FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public insert host_registrations" ON public.host_registrations;
+DROP POLICY IF EXISTS "Admin manage host_registrations" ON public.host_registrations;
+CREATE POLICY "Public insert host_registrations" ON public.host_registrations FOR INSERT WITH CHECK (true);
+CREATE POLICY "Admin manage host_registrations" ON public.host_registrations FOR ALL USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
 
+-- partnership_contacts : dépôt public uniquement (INSERT), lecture/suppression par super_admin
 DROP POLICY IF EXISTS "Allow all on partnership_contacts" ON public.partnership_contacts;
-CREATE POLICY "Allow all on partnership_contacts" ON public.partnership_contacts FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public insert partnership_contacts" ON public.partnership_contacts;
+DROP POLICY IF EXISTS "Admin manage partnership_contacts" ON public.partnership_contacts;
+CREATE POLICY "Public insert partnership_contacts" ON public.partnership_contacts FOR INSERT WITH CHECK (true);
+CREATE POLICY "Admin manage partnership_contacts" ON public.partnership_contacts FOR ALL USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
 
+-- newsletter_subscribers : inscription publique uniquement (INSERT), lecture/gestion par super_admin
 DROP POLICY IF EXISTS "Allow all on newsletter_subscribers" ON public.newsletter_subscribers;
-CREATE POLICY "Allow all on newsletter_subscribers" ON public.newsletter_subscribers FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public insert newsletter_subscribers" ON public.newsletter_subscribers;
+DROP POLICY IF EXISTS "Admin manage newsletter_subscribers" ON public.newsletter_subscribers;
+CREATE POLICY "Public insert newsletter_subscribers" ON public.newsletter_subscribers FOR INSERT WITH CHECK (true);
+CREATE POLICY "Admin manage newsletter_subscribers" ON public.newsletter_subscribers FOR ALL USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
+
+-- audit_logs : écriture des événements de sécurité, lecture réservée au super_admin
+DROP POLICY IF EXISTS "Insert audit_logs" ON public.audit_logs;
+DROP POLICY IF EXISTS "Admin read audit_logs" ON public.audit_logs;
+CREATE POLICY "Insert audit_logs" ON public.audit_logs FOR INSERT WITH CHECK (true);
+CREATE POLICY "Admin read audit_logs" ON public.audit_logs FOR SELECT USING (public.is_super_admin());
 
 -- ============================================================================
 -- Supabase Realtime (mises à jour en temps réel)

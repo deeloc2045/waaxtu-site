@@ -99,6 +99,8 @@ export default defineConfig(() => {
       },
     },
     build: {
+      sourcemap: false,
+      minify: 'esbuild' as const,
       assetsInlineLimit: 100000,
     },
     server: {

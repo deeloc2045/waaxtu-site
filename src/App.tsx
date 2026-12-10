@@ -18,7 +18,6 @@ import { PartnershipSection } from './components/PartnershipSection';
 import { NewsletterSection } from './components/NewsletterSection';
 import { DownloadModal } from './components/DownloadModal';
 import { HostRegisterModal } from './components/HostRegisterModal';
-import { AdminModal } from './components/AdminModal';
 import { LegalModal } from './components/LegalModal';
 import { ContactModal } from './components/ContactModal';
 import { Footer } from './components/Footer';
@@ -26,6 +25,17 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { LegalPage } from './components/LegalPage';
 import { useSEO } from './hooks/useSEO';
 import { trackSiteVisit } from './lib/supabase';
+
+// Lazy-loaded admin route: never bundled in main.js
+const AdminRoutePage = React.lazy(() => import('./components/AdminRoutePage'));
+const ADMIN_SECRET_PATH = (import.meta.env.VITE_ADMIN_SECRET_PATH || '/gestion-waaxtu-x9k2p7m4').trim();
+
+const NeutralNotFound: React.FC = () => (
+  <main className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center bg-slate-50">
+    <h1 className="text-4xl font-black text-slate-900">404</h1>
+    <p className="text-sm text-slate-600 mt-2">Page introuvable.</p>
+  </main>
+);
 
 const SeoRouteShell: React.FC<{
   title: string;
@@ -70,7 +80,6 @@ function AppContent() {
 
   const [downloadModalOpen, setDownloadModalOpen] = useState<boolean>(false);
   const [hostRegisterModalOpen, setHostRegisterModalOpen] = useState<boolean>(false);
-  const [adminModalOpen, setAdminModalOpen] = useState<boolean>(false);
   const [contactModalOpen, setContactModalOpen] = useState<boolean>(false);
   const [legalModalOpen, setLegalModalOpen] = useState<boolean>(false);
   const [legalTab, setLegalTab] = useState<'legal' | 'privacy' | 'terms'>('legal');
@@ -289,6 +298,19 @@ function AppContent() {
         <Route path="/mentions-legales" element={<LegalPage tab="legal" />} />
         <Route path="/politique-de-confidentialite" element={<LegalPage tab="privacy" />} />
         <Route path="/conditions-utilisation" element={<LegalPage tab="terms" />} />
+        <Route path="/admin" element={<NeutralNotFound />} />
+        <Route path="/admin/*" element={<NeutralNotFound />} />
+        <Route path="/wp-admin" element={<NeutralNotFound />} />
+        <Route path="/dashboard" element={<NeutralNotFound />} />
+        <Route path="/login-admin" element={<NeutralNotFound />} />
+        <Route
+          path={ADMIN_SECRET_PATH}
+          element={
+            <React.Suspense fallback={<div className="min-h-[60vh] bg-slate-950" />}>
+              <AdminRoutePage />
+            </React.Suspense>
+          }
+        />
         <Route path="*" element={landingPage} />
       </Routes>
 
@@ -325,23 +347,8 @@ function AppContent() {
         onClose={() => setHostRegisterModalOpen(false)}
       />
 
-      <AdminModal
-        isOpen={adminModalOpen}
-        onClose={() => setAdminModalOpen(false)}
-      />
-
       {/* Offline Connectivity Indicator */}
       <OfflineIndicator />
-
-      {/* Floating Admin Account Quick Button */}
-      <button
-        onClick={() => setAdminModalOpen(true)}
-        title="Espace Administrateur"
-        className="fixed bottom-4 right-4 z-40 bg-slate-900/90 hover:bg-slate-900 text-purple-300 border border-purple-500/40 px-3 py-2 rounded-xl text-xs font-bold shadow-lg backdrop-blur-md flex items-center gap-2 hover:scale-105 transition-all cursor-pointer"
-      >
-        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>Espace Admin</span>
-      </button>
 
       {/* Back to top button */}
       <button

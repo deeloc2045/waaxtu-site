@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, ShieldCheck, UserCheck, Database, Building2, RefreshCw, Smartphone, Key, Lock, LogIn, LogOut, AlertCircle, CheckCircle2, Eye, EyeOff, Mail, Users, Megaphone, BarChart3, Film, Sparkles, Newspaper, Trash2 } from 'lucide-react';
-import { supabase, ADMIN_UID, ADMIN_EMAIL, PROJECT_NAME, ApkReleaseInfo, subscribeToApkInfo, updateApkReleaseInfo, SiteStats, subscribeToSiteStats } from '../lib/supabase';
+import { supabase, ADMIN_UID, ADMIN_EMAIL, PROJECT_NAME, ApkReleaseInfo, subscribeToApkInfo, updateApkReleaseInfo, SiteStats, subscribeToSiteStats, getAdminAccessToken, isSuperAdminUser } from '../lib/supabase';
 import { useToast } from '../contexts/ToastContext';
 import { AdminAdsManager } from './AdminAdsManager';
 import { AdminSeoManager } from './AdminSeoManager';
@@ -45,13 +45,17 @@ interface PartnershipContact {
 export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
   // Authentication state - always start unauthenticated when modal opens
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [isAdminLocked, setIsAdminLocked] = useState<boolean>(false);
   
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
+  const [websiteUrl, setWebsiteUrl] = useState(''); // Honeypot anti-bot
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState<number>(0);
+  const [mfaRequired, setMfaRequired] = useState<boolean>(false);
+  const [mfaFactorId, setMfaFactorId] = useState<string>('');
+  const [mfaCode, setMfaCode] = useState<string>('');
 
   // Tabs state
   const [activeTab, setActiveTab] = useState<'account' | 'hosts' | 'apk' | 'ads' | 'newsletter' | 'contacts' | 'seo' | 'blog'>('account');
@@ -106,8 +110,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
   const fetchSmtpStatus = async () => {
     setCheckingSmtp(true);
     try {
+      const token = await getAdminAccessToken();
       const res = await fetch('/api/smtp-status', {
-        headers: { 'x-waaxtu-admin': '1' },
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       const data = await res.json();
       setSmtpStatus(data);
@@ -122,9 +127,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
     setTestingSmtp(true);
     const targetEmail = smtpStatus?.adminEmail || 'contact@waaxtu-app.online';
     try {
+      const token = await getAdminAccessToken();
       const res = await fetch('/api/test-smtp', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-waaxtu-admin': '1' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ to: targetEmail }),
       });
       const data = await res.json();
@@ -145,41 +154,6 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
       fetchSmtpStatus();
     }
   }, [isAuthenticated, activeTab]);
-
-  // Poll admin lockdown status while modal is open and force logout if locked
-  useEffect(() => {
-    if (!isOpen) return;
-
-    let cancelled = false;
-    const checkLockStatus = async () => {
-      try {
-        const res = await fetch('/api/admin/lock-status');
-        if (!res.ok) return;
-        const data = await res.json();
-        if (cancelled) return;
-        const locked = Boolean(data?.locked);
-        setIsAdminLocked(locked);
-        if (locked) {
-          setIsAuthenticated(false);
-          setPasswordInput('');
-          sessionStorage.removeItem('waaxtu_admin_auth');
-          setLoginError('Administration verrouillée par le propriétaire. Toute modification est suspendue jusqu’à réouverture.');
-          if (supabase) {
-            supabase.auth.signOut().catch(() => {});
-          }
-        }
-      } catch {
-        // Ignore network glitch
-      }
-    };
-
-    checkLockStatus();
-    const interval = setInterval(checkLockStatus, 8000);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
-  }, [isOpen]);
 
   // Always reset authentication state when modal opens or closes
   useEffect(() => {
@@ -330,25 +304,26 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
-    setLoggingIn(true);
 
-    try {
-      const lockRes = await fetch('/api/admin/lock-status');
-      if (lockRes.ok) {
-        const lockData = await lockRes.json();
-        if (lockData?.locked) {
-          setIsAdminLocked(true);
-          setIsAuthenticated(false);
-          setLoginError('Administration verrouillée par le propriétaire. Toute modification est refusée jusqu’à réouverture.');
-          setLoggingIn(false);
-          return;
-        }
-        setIsAdminLocked(false);
-      }
-    } catch {
-      // Proceed if status endpoint unavailable in pure static mode
+    if (lockedUntil > Date.now()) {
+      const mins = Math.ceil((lockedUntil - Date.now()) / 60000);
+      setLoginError(`Accès temporairement bloqué (${mins} min restantes).`);
+      return;
     }
 
+    // Honeypot check: if a bot filled website_url, trap and lock immediately
+    if (websiteUrl.trim().length > 0) {
+      await fetch('/api/admin/auth-guard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ website_url: websiteUrl, email: emailInput.trim() }),
+      }).catch(() => {});
+      setLockedUntil(Date.now() + 15 * 60 * 1000);
+      setLoginError('Accès bloqué.');
+      return;
+    }
+
+    setLoggingIn(true);
     const cleanEmail = emailInput.trim().toLowerCase();
     const cleanPass = passwordInput;
 
@@ -358,21 +333,37 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
       return;
     }
 
+    // Pre-check server brute-force guard
+    try {
+      const guardRes = await fetch('/api/admin/auth-guard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'check', email: cleanEmail }),
+      });
+      if (guardRes.status === 429 || guardRes.status === 403) {
+        const guardData = await guardRes.json().catch(() => ({}));
+        setLockedUntil(Date.now() + (guardData.remainingMinutes || 15) * 60 * 1000);
+        setLoginError(guardData.message || 'Accès bloqué pendant 15 minutes.');
+        setLoggingIn(false);
+        return;
+      }
+    } catch {
+      // Continue to Supabase Auth if guard endpoint unreachable
+    }
+
     if (cleanEmail !== ADMIN_EMAIL.toLowerCase()) {
-      setLoginError('Accès refusé : cet email n\'est pas autorisé comme Super Administrateur.');
+      await fetch('/api/admin/auth-guard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'record_failure', email: cleanEmail }),
+      }).catch(() => {});
+      setLoginError('Email ou mot de passe incorrect.');
       setLoggingIn(false);
       return;
     }
 
-    const isDirectAdminPass = cleanPass === 'moncompteadminwaax12';
-
     if (!supabase) {
-      if (isDirectAdminPass) {
-        setIsAuthenticated(true);
-        setLoginError('');
-      } else {
-        setLoginError('Mot de passe incorrect.');
-      }
+      setLoginError('Supabase n\'est pas configuré.');
       setLoggingIn(false);
       return;
     }
@@ -383,34 +374,77 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
         password: cleanPass,
       });
 
-      if (!error && data.user) {
-        const userEmail = data.user.email?.toLowerCase() || '';
-        if (data.user.id !== ADMIN_UID && userEmail !== ADMIN_EMAIL.toLowerCase()) {
-          await supabase.auth.signOut();
-          setLoginError('Accès refusé : compte administrateur non reconnu.');
-          setLoggingIn(false);
-          return;
+      if (error || !data.user || !isSuperAdminUser(data.user)) {
+        if (data?.user) await supabase.auth.signOut().catch(() => {});
+        const failRes = await fetch('/api/admin/auth-guard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'record_failure', email: cleanEmail }),
+        }).catch(() => null);
+        if (failRes && failRes.status === 429) {
+          const failData = await failRes.json().catch(() => ({}));
+          setLockedUntil(Date.now() + 15 * 60 * 1000);
+          setLoginError(failData.message || 'Trop d\'échecs. Bloqué pendant 15 minutes.');
+        } else {
+          setLoginError('Email ou mot de passe incorrect.');
         }
-        setIsAuthenticated(true);
-        setLoginError('');
         setLoggingIn(false);
         return;
       }
 
-      if (isDirectAdminPass) {
-        setIsAuthenticated(true);
-        setLoginError('');
-      } else {
-        setLoginError('Email ou mot de passe incorrect.');
+      // Check 2FA / MFA requirement if enrolled on Supabase Auth
+      const { data: mfaData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (mfaData && mfaData.nextLevel === 'aal2' && mfaData.currentLevel !== 'aal2') {
+        const { data: factorsData } = await supabase.auth.mfa.listFactors();
+        const totpFactor = factorsData?.totp?.[0];
+        if (totpFactor) {
+          setMfaFactorId(totpFactor.id);
+          setMfaRequired(true);
+          setLoggingIn(false);
+          return;
+        }
       }
+
+      await fetch('/api/admin/auth-guard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'record_success', email: cleanEmail }),
+      }).catch(() => {});
+
+      setIsAuthenticated(true);
+      setLoginError('');
     } catch (err: any) {
-      if (isDirectAdminPass) {
-        setIsAuthenticated(true);
-        setLoginError('');
+      console.error('Supabase admin login error:', err);
+      setLoginError('Erreur de connexion à Supabase Auth.');
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleVerifyMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase || !mfaFactorId || !mfaCode.trim()) return;
+    setLoggingIn(true);
+    setLoginError('');
+    try {
+      const { error } = await supabase.auth.mfa.challengeAndVerify({
+        factorId: mfaFactorId,
+        code: mfaCode.trim(),
+      });
+      if (error) {
+        setLoginError('Code 2FA invalide.');
       } else {
-        console.error('Supabase admin login error:', err);
-        setLoginError('Erreur de connexion à Supabase Auth.');
+        await fetch('/api/admin/auth-guard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'record_success', email: emailInput.trim().toLowerCase() }),
+        }).catch(() => {});
+        setMfaRequired(false);
+        setMfaCode('');
+        setIsAuthenticated(true);
       }
+    } catch {
+      setLoginError('Erreur lors de la vérification 2FA.');
     } finally {
       setLoggingIn(false);
     }
@@ -418,6 +452,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 
   const handleLogout = async () => {
     setIsAuthenticated(false);
+    setMfaRequired(false);
+    setMfaCode('');
     setPasswordInput('');
     sessionStorage.removeItem('waaxtu_admin_auth');
     if (supabase) {
@@ -493,17 +529,6 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
         {/* LOGIN SCREEN WHEN NOT AUTHENTICATED */}
         {!isAuthenticated ? (
           <div className="py-6 space-y-6">
-            {isAdminLocked && (
-              <div className="bg-rose-50 border border-rose-300 text-rose-900 p-4 rounded-2xl text-xs font-bold flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-extrabold">Espace Administrateur Verrouillé</div>
-                  <p className="font-medium text-rose-700 mt-1">
-                    Le mode blocage d’urgence est activé. Toutes les sessions ont été déconnectées et aucune modification n’est autorisée jusqu’à réouverture manuelle.
-                  </p>
-                </div>
-              </div>
-            )}
             <div className="bg-gradient-to-br from-purple-900 to-slate-900 text-white p-5 rounded-2xl shadow-lg border border-purple-500/20 space-y-2">
               <div className="flex items-center gap-2 text-xs font-black uppercase text-orange-400">
                 <Lock className="w-4 h-4 text-orange-400" />
@@ -514,30 +539,75 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
               </p>
             </div>
 
+            {mfaRequired ? (
+              <form onSubmit={handleVerifyMfa} className="space-y-4 text-xs">
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-slate-800">Code d'authentification 2FA (TOTP) :</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value)}
+                    placeholder="123456"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-3 px-3 text-center tracking-widest text-base font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
+                  />
+                </div>
+                {loginError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-bold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span>{loginError}</span>
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={loggingIn}
+                  className="w-full bg-purple-700 hover:bg-purple-800 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Valider le code 2FA</span>
+                </button>
+              </form>
+            ) : (
             <form onSubmit={handleLogin} className="space-y-4 text-xs">
+              {/* Honeypot anti-bot invisible */}
+              <input
+                type="text"
+                name="website_url"
+                value={websiteUrl}
+                onChange={(e) => setWebsiteUrl(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                style={{ display: 'none' }}
+              />
               <div className="space-y-1.5">
                 <label className="block font-bold text-slate-800">Email Administrateur :</label>
                 <div className="relative">
                   <input
                     type="email"
                     required
+                    disabled={lockedUntil > Date.now()}
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder="contact@waaxtu-app.online"
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-3 px-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-3 px-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-600 disabled:opacity-50"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="block font-bold text-slate-800">Mot de passe ou ID Administrateur (UID) :</label>
+                <label className="block font-bold text-slate-800">Mot de passe Administrateur :</label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
+                    disabled={lockedUntil > Date.now()}
                     placeholder="Tapez votre mot de passe..."
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-3 pl-3 pr-10 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-600"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-3 pl-3 pr-10 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-600 disabled:opacity-50"
                   />
                   <button
                     type="button"
@@ -563,8 +633,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={loggingIn}
-                  className="w-full bg-purple-700 hover:bg-purple-800 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={loggingIn || lockedUntil > Date.now()}
+                  className="w-full bg-purple-700 hover:bg-purple-800 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {loggingIn ? (
                     <>
@@ -580,6 +650,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
                 </button>
               </div>
             </form>
+            )}
           </div>
         ) : (
           /* AUTHENTICATED ADMIN PANEL */

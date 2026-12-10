@@ -24,6 +24,10 @@ Disallow: /
 
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /gestion-
+Disallow: /dashboard
+Disallow: /login-admin
 Disallow: /trap/
 Disallow: /api/
 

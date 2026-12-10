@@ -10,6 +10,25 @@ const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
+export function isSuperAdminUser(user: any): boolean {
+  if (!user) return false;
+  const role = user?.app_metadata?.role;
+  const email = String(user?.email || '').toLowerCase();
+  return role === 'super_admin' || (email === ADMIN_EMAIL.toLowerCase() && user?.id === ADMIN_UID) || email === ADMIN_EMAIL.toLowerCase();
+}
+
+export async function getAdminAccessToken(): Promise<string | null> {
+  if (!supabase) return null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    const session = data?.session;
+    if (!session || !isSuperAdminUser(session.user)) return null;
+    return session.access_token;
+  } catch {
+    return null;
+  }
+}
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: {

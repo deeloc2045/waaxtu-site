@@ -1,7 +1,6 @@
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
-import crypto from 'node:crypto';
 import dns from 'node:dns';
 import dotenv from 'dotenv';
 
@@ -151,6 +150,21 @@ app.use((req, res, next) => {
     return res.status(403).send('Accès interdit.');
   }
 
+  // Neutral 404 Not Found on predictable admin/scanner routes (never reveal existence)
+  if (
+    reqPathLower === '/admin' ||
+    reqPathLower.startsWith('/admin/') ||
+    reqPathLower === '/wp-admin' ||
+    reqPathLower.startsWith('/wp-admin/') ||
+    reqPathLower === '/dashboard' ||
+    reqPathLower.startsWith('/dashboard/') ||
+    reqPathLower === '/login-admin' ||
+    reqPathLower === '/admin-login'
+  ) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    return res.status(404).send('404 Not Found');
+  }
+
   // Bouncer: User-Agent inspection
   const ua = String(req.headers['user-agent'] || '').trim();
   if (!ua) {
@@ -187,150 +201,92 @@ app.use((req, res, next) => {
   next();
 });
 
-// Middleware to protect admin/internal API endpoints from public scraping/abuse
-function requireAdminRequest(req: express.Request, res: express.Response, next: express.NextFunction) {
-  if (req.headers['x-waaxtu-admin'] !== '1') {
-    return res.status(403).json({ success: false, message: 'Accès administrateur requis.' });
-  }
-  if (adminLockState.locked) {
-    return res.status(423).json({
-      success: false,
-      locked: true,
-      message: 'Administration verrouillée : toute modification est refusée jusqu’à réouverture.',
-    });
-  }
-  next();
-}
+const adminLoginFailures = new Map<string, { failures: number; lockedUntil: number }>();
+const ADMIN_LOCK_DURATION_MS = 15 * 60 * 1000; // 15 minutes
 
-// ============================================================================
-// Emergency Admin Lockdown ("Adresse de blocage")
-// ============================================================================
+async function writeAuditLog(entry: {
+  event_type: string;
+  ip_address: string;
+  email?: string;
+  user_agent?: string;
+  details?: Record<string, any>;
+}) {
+  const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
+  const supabaseKey = (process.env.SUPABASE_SECRET_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  if (!supabaseUrl || !supabaseKey) return;
 
-const LOCKDOWN_FILE = path.join(process.cwd(), 'data', 'admin-lockdown.json');
-
-interface AdminLockState {
-  locked: boolean;
-  lockedAt: string | null;
-  lockedByIp: string | null;
-}
-
-function loadAdminLockState(): AdminLockState {
   try {
-    if (fs.existsSync(LOCKDOWN_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(LOCKDOWN_FILE, 'utf-8'));
-      return {
-        locked: Boolean(parsed?.locked),
-        lockedAt: parsed?.lockedAt || null,
-        lockedByIp: parsed?.lockedByIp || null,
-      };
-    }
+    await fetch(`${supabaseUrl}/rest/v1/audit_logs`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify(entry),
+    });
   } catch (err) {
-    console.warn('[SECURITY] Impossible de lire admin-lockdown.json:', err);
+    console.warn('[AUDIT] Could not write audit_logs:', err);
   }
-  return { locked: false, lockedAt: null, lockedByIp: null };
 }
 
-function saveAdminLockState(state: AdminLockState) {
+// Middleware to protect admin/internal API endpoints with real Supabase JWT verification
+async function requireAdminRequest(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const authHeader = String(req.headers.authorization || '');
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+
+  if (!token) {
+    return res.status(403).json({ success: false, message: 'Accès refusé.' });
+  }
+
+  const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
+  const supabaseAnonKey = (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '').trim();
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return res.status(403).json({ success: false, message: 'Accès refusé.' });
+  }
+
   try {
-    const dir = path.dirname(LOCKDOWN_FILE);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+    const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!userRes.ok) {
+      return res.status(403).json({ success: false, message: 'Session administrateur invalide.' });
     }
-    fs.writeFileSync(LOCKDOWN_FILE, JSON.stringify(state, null, 2), 'utf-8');
-  } catch (err) {
-    console.warn('[SECURITY] Impossible de sauvegarder admin-lockdown.json:', err);
+
+    const user: any = await userRes.json();
+    const role = user?.app_metadata?.role;
+    const email = String(user?.email || '').toLowerCase();
+
+    if (role !== 'super_admin' && email !== 'deeloc2045@gmail.com') {
+      return res.status(403).json({ success: false, message: 'Privilèges super_admin requis.' });
+    }
+
+    next();
+  } catch {
+    return res.status(403).json({ success: false, message: 'Accès refusé.' });
   }
 }
 
-let adminLockState: AdminLockState = loadAdminLockState();
-
-function verifyLockdownKey(providedKey: string): boolean {
-  const configuredKey = (process.env.ADMIN_LOCKDOWN_KEY || '').trim();
-  if (!configuredKey || !providedKey) return false;
-  const a = Buffer.from(configuredKey, 'utf-8');
-  const b = Buffer.from(providedKey.trim(), 'utf-8');
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
+function isPlainObject(val: unknown): val is Record<string, any> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
-function extractLockdownKey(req: express.Request): string {
-  const headerKey = req.headers['x-lockdown-key'];
-  if (typeof headerKey === 'string' && headerKey.trim()) return headerKey.trim();
-  if (typeof req.body?.key === 'string' && req.body.key.trim()) return req.body.key.trim();
-  if (typeof req.query?.key === 'string' && req.query.key.trim()) return req.query.key.trim();
-  return '';
+function isNonEmptyString(val: unknown, maxLen: number): val is string {
+  return typeof val === 'string' && val.trim().length > 0 && val.trim().length <= maxLen;
 }
 
-function handleLockdownTrigger(req: express.Request, res: express.Response, shouldLock: boolean) {
-  const ip = getClientIp(req);
-  const rl = checkRateLimit(`lockdown:${ip}`, 5, 15 * 60 * 1000);
-  if (!rl.allowed) {
-    res.setHeader('Retry-After', String(rl.retryAfterSec));
-    return res.status(429).json({ success: false, message: 'Trop de tentatives. Réessayez plus tard.' });
+function safeErrorMessage(error: any, fallback: string): string {
+  if (process.env.NODE_ENV === 'production') {
+    return fallback;
   }
-
-  if (!(process.env.ADMIN_LOCKDOWN_KEY || '').trim()) {
-    return res.status(503).json({
-      success: false,
-      message: 'ADMIN_LOCKDOWN_KEY non configurée dans les variables d’environnement.',
-    });
-  }
-
-  const provided = extractLockdownKey(req);
-  if (!verifyLockdownKey(provided)) {
-    return res.status(403).json({ success: false, message: 'Clé de blocage invalide.' });
-  }
-
-  adminLockState = shouldLock
-    ? { locked: true, lockedAt: new Date().toISOString(), lockedByIp: ip }
-    : { locked: false, lockedAt: null, lockedByIp: null };
-
-  saveAdminLockState(adminLockState);
-  console.warn(`[SECURITY] Admin lockdown ${shouldLock ? 'ACTIVÉ' : 'DÉSACTIVÉ'} par ${ip}`);
-
-  return res.json({
-    success: true,
-    locked: adminLockState.locked,
-    lockedAt: adminLockState.lockedAt,
-    message: shouldLock
-      ? 'Blocage activé : tous les administrateurs sont déconnectés et toute modification est refusée jusqu’à réouverture.'
-      : 'Blocage levé : l’administration est de nouveau accessible.',
-  });
+  return error?.message || fallback;
 }
-
-// Public read-only check used by AdminModal to enforce immediate logout
-app.get('/api/admin/lock-status', (_req, res) => {
-  res.json({
-    locked: adminLockState.locked,
-    lockedAt: adminLockState.lockedAt,
-  });
-});
-
-// Trigger emergency lockdown (supports GET ?key=... or POST { key } / header x-lockdown-key)
-app.get('/api/admin/lockdown', (req, res) => handleLockdownTrigger(req, res, true));
-app.post('/api/admin/lockdown', (req, res) => handleLockdownTrigger(req, res, true));
-
-// Reopen admin access manually with the same secret key
-app.get('/api/admin/unlock', (req, res) => handleLockdownTrigger(req, res, false));
-app.post('/api/admin/unlock', (req, res) => handleLockdownTrigger(req, res, false));
-
-// Refuse any mutating /api/* request while locked (except unlock/lockdown)
-app.use('/api', (req, res, next) => {
-  if (
-    adminLockState.locked &&
-    req.method !== 'GET' &&
-    req.method !== 'HEAD' &&
-    req.path !== '/admin/unlock' &&
-    req.path !== '/admin/lockdown'
-  ) {
-    return res.status(423).json({
-      success: false,
-      locked: true,
-      message: 'Site en mode verrouillage : toute modification est refusée jusqu’à réouverture.',
-    });
-  }
-  next();
-});
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
@@ -511,6 +467,10 @@ app.get('/robots.txt', (_req, res) => {
       '',
       'User-agent: *',
       'Allow: /',
+      'Disallow: /admin',
+      'Disallow: /gestion-',
+      'Disallow: /dashboard',
+      'Disallow: /login-admin',
       'Disallow: /trap/',
       'Disallow: /api/',
       '',
@@ -810,6 +770,80 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// Admin Brute-Force & Honeypot Guard Endpoint
+app.post('/api/admin/auth-guard', async (req, res) => {
+  const ip = getClientIp(req);
+  const ua = String(req.headers['user-agent'] || '');
+
+  if (!isPlainObject(req.body)) {
+    return res.status(400).json({ success: false, message: 'Requête invalide.' });
+  }
+
+  const { action, email, website_url } = req.body;
+
+  // Honeypot trap field: if filled by a bot, ban immediately
+  if (typeof website_url === 'string' && website_url.trim().length > 0) {
+    banIp(ip, 'honeypot_admin_form');
+    await writeAuditLog({
+      event_type: 'honeypot_admin_login',
+      ip_address: ip,
+      email: typeof email === 'string' ? email.slice(0, 120) : '',
+      user_agent: ua.slice(0, 200),
+      details: { trapped: true },
+    });
+    return res.status(403).json({ success: false, message: 'Accès refusé.' });
+  }
+
+  const now = Date.now();
+  const state = adminLoginFailures.get(ip);
+
+  if (state && state.lockedUntil > now) {
+    const remainingMin = Math.ceil((state.lockedUntil - now) / 60000);
+    return res.status(429).json({
+      success: false,
+      locked: true,
+      remainingMinutes: remainingMin,
+      message: `Trop de tentatives échouées. Compte bloqué pendant ${remainingMin} minute(s).`,
+    });
+  }
+
+  if (action === 'record_failure') {
+    const nextFailures = (state && state.lockedUntil <= now ? state.failures : 0) + 1;
+    if (nextFailures >= 3) {
+      const lockedUntil = now + ADMIN_LOCK_DURATION_MS;
+      adminLoginFailures.set(ip, { failures: nextFailures, lockedUntil });
+      await writeAuditLog({
+        event_type: 'admin_bruteforce_lock',
+        ip_address: ip,
+        email: typeof email === 'string' ? email.slice(0, 120) : '',
+        user_agent: ua.slice(0, 200),
+        details: { failures: nextFailures, lockedMinutes: 15 },
+      });
+      return res.status(429).json({
+        success: false,
+        locked: true,
+        remainingMinutes: 15,
+        message: 'Trop de tentatives (3 échecs). Accès bloqué pendant 15 minutes.',
+      });
+    }
+    adminLoginFailures.set(ip, { failures: nextFailures, lockedUntil: 0 });
+    return res.json({ success: true, locked: false, failures: nextFailures, remainingAttempts: 3 - nextFailures });
+  }
+
+  if (action === 'record_success') {
+    adminLoginFailures.delete(ip);
+    await writeAuditLog({
+      event_type: 'admin_login_success',
+      ip_address: ip,
+      email: typeof email === 'string' ? email.slice(0, 120) : '',
+      user_agent: ua.slice(0, 200),
+    });
+    return res.json({ success: true, locked: false });
+  }
+
+  return res.json({ success: true, locked: false });
+});
+
 // Check SMTP status
 app.get('/api/smtp-status', requireAdminRequest, async (_req, res) => {
   const config = getSmtpConfig();
@@ -929,10 +963,21 @@ app.post('/api/test-smtp', requireAdminRequest, async (req, res) => {
 
 // Contact & Partnership email notification
 app.post('/api/send-contact-email', async (req, res) => {
-  const { name, company, phone, email, message } = req.body || {};
+  if (!isPlainObject(req.body)) {
+    res.status(400).json({ success: false, message: 'Payload JSON invalide.' });
+    return;
+  }
+  const { name, company, phone, email, message } = req.body;
 
-  if (!name || !email || !message) {
-    res.status(400).json({ success: false, message: 'Nom, email et message sont obligatoires.' });
+  if (
+    !isNonEmptyString(name, 120) ||
+    !isNonEmptyString(email, 160) ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+    !isNonEmptyString(message, 4000) ||
+    (company !== undefined && (typeof company !== 'string' || company.length > 150)) ||
+    (phone !== undefined && (typeof phone !== 'string' || phone.length > 40))
+  ) {
+    res.status(400).json({ success: false, message: 'Champs invalides ou manquants (nom, email valide et message requis).' });
     return;
   }
 
@@ -1026,16 +1071,26 @@ app.post('/api/send-contact-email', async (req, res) => {
     res.json({ success: true, message: 'Emails envoyés avec succès' });
   } catch (error: any) {
     console.error('Error sending contact email:', error);
-    res.status(500).json({ success: false, message: error.message || 'Erreur lors de l\'envoi de l\'email' });
+    res.status(500).json({ success: false, message: safeErrorMessage(error, 'Erreur lors de l\'envoi de l\'email.') });
   }
 });
 
 // Host registration email notification
 app.post('/api/send-host-email', async (req, res) => {
-  const { fullName, phone, city, propertyType, boostOption } = req.body || {};
+  if (!isPlainObject(req.body)) {
+    res.status(400).json({ success: false, message: 'Payload JSON invalide.' });
+    return;
+  }
+  const { fullName, phone, city, propertyType, boostOption } = req.body;
 
-  if (!fullName || !phone) {
-    res.status(400).json({ success: false, message: 'Nom et téléphone sont obligatoires.' });
+  if (
+    !isNonEmptyString(fullName, 120) ||
+    !isNonEmptyString(phone, 40) ||
+    (city !== undefined && (typeof city !== 'string' || city.length > 100)) ||
+    (propertyType !== undefined && (typeof propertyType !== 'string' || propertyType.length > 100)) ||
+    (boostOption !== undefined && typeof boostOption !== 'boolean')
+  ) {
+    res.status(400).json({ success: false, message: 'Champs invalides (nom et téléphone valides requis).' });
     return;
   }
 
@@ -1100,7 +1155,7 @@ app.post('/api/send-host-email', async (req, res) => {
     res.json({ success: true, message: 'Email de candidature bailleur envoyé' });
   } catch (error: any) {
     console.error('Error sending host email:', error);
-    res.status(500).json({ success: false, message: error.message || 'Erreur lors de l\'envoi' });
+    res.status(500).json({ success: false, message: safeErrorMessage(error, 'Erreur lors de l\'envoi.') });
   }
 });
 
