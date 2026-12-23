@@ -211,8 +211,20 @@ async function writeAuditLog(entry: {
   user_agent?: string;
   details?: Record<string, any>;
 }) {
-  const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
-  const supabaseKey = (process.env.SUPABASE_SECRET_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  const supabaseUrl = (
+    process.env.VITE_TONSSBASE_URL ||
+    process.env.NEXT_PUBLIC_TONSSBASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    process.env.SUPABASE_URL ||
+    ''
+  ).trim();
+  const supabaseKey = (
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.VITE_TONSSBASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_TONSSBASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
   if (!supabaseUrl || !supabaseKey) return;
 
   try {
@@ -240,8 +252,20 @@ async function requireAdminRequest(req: express.Request, res: express.Response, 
     return res.status(403).json({ success: false, message: 'Accès refusé.' });
   }
 
-  const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
-  const supabaseAnonKey = (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '').trim();
+  const supabaseUrl = (
+    process.env.VITE_TONSSBASE_URL ||
+    process.env.NEXT_PUBLIC_TONSSBASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    process.env.SUPABASE_URL ||
+    ''
+  ).trim();
+  const supabaseAnonKey = (
+    process.env.VITE_TONSSBASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_TONSSBASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    ''
+  ).trim();
 
   if (!supabaseUrl || !supabaseAnonKey) {
     return res.status(403).json({ success: false, message: 'Accès refusé.' });

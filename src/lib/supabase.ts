@@ -1,12 +1,12 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createTonssbaseClient, type TonssBaseClient } from '@tonssbase/tonssbase-js';
 
 export const ADMIN_UID = 'e6224cec-fc0a-40f1-888c-7180f44186ff';
 export const ADMIN_EMAIL = 'deeloc2045@gmail.com';
-export const PROJECT_NAME = 'Waaxtu Sénégal (Supabase Self-Hosted)';
+export const PROJECT_NAME = 'Waaxtu Sénégal (TonssBase Self-Hosted)';
 export const STORAGE_BUCKET = import.meta.env.VITE_SUPABASE_STORAGE_BUCKET || 'waaxtu-media';
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+const supabaseUrl = (import.meta.env.VITE_TONSSBASE_URL || import.meta.env.VITE_SUPABASE_URL || '').trim();
+const supabaseAnonKey = (import.meta.env.VITE_TONSSBASE_ANON_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
@@ -29,8 +29,8 @@ export async function getAdminAccessToken(): Promise<string | null> {
   }
 }
 
-export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase: TonssBaseClient | null = isSupabaseConfigured
+  ? createTonssbaseClient(supabaseUrl, supabaseAnonKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
