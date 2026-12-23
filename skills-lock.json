@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "tonssbase-postgres-best-practices": {
+      "commit": "3566f3037882a61e53ad1ac20c9fd272504ed9a0",
+      "computedHash": "d33f0472d01030657738457fc8e80902a92838a70cfd97f19e6d9f4dfd98a36b",
+      "skillPath": "skills/tonssbase-postgres-best-practices/SKILL.md",
+      "source": "tonssbase/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
