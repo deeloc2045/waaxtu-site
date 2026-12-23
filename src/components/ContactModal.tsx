@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Mail, CheckCircle, RefreshCw, AlertCircle } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { tonssbase } from '../lib/tonssbase';
 import { useToast } from '../contexts/ToastContext';
 
 interface ContactModalProps {
@@ -89,9 +89,9 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
     }
     
     try {
-      if (supabase) {
+      if (tonssbase) {
         const docId = `contact_${Date.now()}_${formData.name.replace(/\s+/g, '_').toLowerCase()}`;
-        const { error: sbError } = await supabase.from('partnership_contacts').upsert({
+        const { error: tbError } = await tonssbase.from('partnership_contacts').upsert({
           id: docId,
           name: formData.name,
           company: formData.company || '',
@@ -101,7 +101,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
           submitted_at: new Date().toISOString(),
           source: 'partnership_modal'
         });
-        if (sbError) throw sbError;
+        if (tbError) throw tbError;
       }
 
       // Send email via configured SMTP backend service

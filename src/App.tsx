@@ -24,7 +24,7 @@ import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { LegalPage } from './components/LegalPage';
 import { useSEO } from './hooks/useSEO';
-import { trackSiteVisit } from './lib/supabase';
+import { trackSiteVisit } from './lib/tonssbase';
 
 // Lazy-loaded admin route: never bundled in main.js
 const AdminRoutePage = React.lazy(() => import('./components/AdminRoutePage'));

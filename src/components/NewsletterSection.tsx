@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Send, CheckCircle, AlertCircle } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { tonssbase } from '../lib/tonssbase';
 import { Language } from '../types';
 import { useToast } from '../contexts/ToastContext';
 
@@ -28,8 +28,8 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ currentLan
     try {
       // Use email as doc ID to prevent duplicates
       const safeEmail = email.toLowerCase().trim();
-      if (supabase) {
-        const { error: sbError } = await supabase
+      if (tonssbase) {
+        const { error: tbError } = await tonssbase
           .from('newsletter_subscribers')
           .upsert({
             id: safeEmail,
@@ -38,7 +38,7 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ currentLan
             subscribed_at: new Date().toISOString(),
             source: 'landing_page'
           }, { onConflict: 'id' });
-        if (sbError) throw sbError;
+        if (tbError) throw tbError;
       }
 
       setStatus('success');

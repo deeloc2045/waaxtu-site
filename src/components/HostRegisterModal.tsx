@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Building2, CheckCircle, ShieldCheck, RefreshCw, AlertCircle } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { tonssbase } from '../lib/tonssbase';
 import { useSEO } from '../hooks/useSEO';
 import { useToast } from '../contexts/ToastContext';
 
@@ -88,10 +88,10 @@ export const HostRegisterModal: React.FC<HostRegisterModalProps> = ({ isOpen, on
     setLoading(true);
 
     try {
-      // Save registration directly to self-hosted Supabase
-      if (supabase) {
+      // Save registration directly to TonssBase
+      if (tonssbase) {
         const regId = `host_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-        const { error: sbError } = await supabase.from('host_registrations').upsert({
+        const { error: tbError } = await tonssbase.from('host_registrations').upsert({
           id: regId,
           full_name: formData.fullName,
           phone: formData.phone,
@@ -102,7 +102,7 @@ export const HostRegisterModal: React.FC<HostRegisterModalProps> = ({ isOpen, on
           created_at: new Date().toISOString(),
           status: 'pending'
         });
-        if (sbError) throw sbError;
+        if (tbError) throw tbError;
       }
 
       // Send host registration email via SMTP

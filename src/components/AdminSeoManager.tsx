@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getAdminAccessToken } from '../lib/supabase';
+import { getAdminAccessToken } from '../lib/tonssbase';
 import {
   Sparkles,
   Globe,

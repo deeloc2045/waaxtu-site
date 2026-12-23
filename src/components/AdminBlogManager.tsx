@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { BlogPost } from './BlogSection';
-import { uploadFileToStorage, STORAGE_BUCKET } from '../lib/supabase';
+import { uploadFileToStorage, STORAGE_BUCKET } from '../lib/tonssbase';
 import {
   fetchBlogArticlesClient,
   generateBlogArticleClient,

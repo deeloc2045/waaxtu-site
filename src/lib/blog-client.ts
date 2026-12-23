@@ -1,5 +1,5 @@
 import { BlogPost } from '../components/BlogSection';
-import { getAdminAccessToken } from './supabase';
+import { getAdminAccessToken } from './tonssbase';
 
 export const SEEDED_ARTICLES: BlogPost[] = [
   {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, ShieldCheck, UserCheck, Database, Building2, RefreshCw, Smartphone, Key, Lock, LogIn, LogOut, AlertCircle, CheckCircle2, Eye, EyeOff, Mail, Users, Megaphone, BarChart3, Film, Sparkles, Newspaper, Trash2 } from 'lucide-react';
-import { supabase, ADMIN_UID, ADMIN_EMAIL, PROJECT_NAME, ApkReleaseInfo, subscribeToApkInfo, updateApkReleaseInfo, SiteStats, subscribeToSiteStats, getAdminAccessToken, isSuperAdminUser } from '../lib/supabase';
+import { tonssbase, ADMIN_UID, ADMIN_EMAIL, PROJECT_NAME, ApkReleaseInfo, subscribeToApkInfo, updateApkReleaseInfo, SiteStats, subscribeToSiteStats, getAdminAccessToken, isSuperAdminUser } from '../lib/tonssbase';
 import { useToast } from '../contexts/ToastContext';
 import { AdminAdsManager } from './AdminAdsManager';
 import { AdminSeoManager } from './AdminSeoManager';
@@ -77,8 +77,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
     }
     setDeletingContactId(id);
     try {
-      if (!supabase) throw new Error('Supabase non configuré');
-      const { error } = await supabase.from('partnership_contacts').delete().eq('id', id);
+      if (!tonssbase) throw new Error('TonssBase non configuré');
+      const { error } = await tonssbase.from('partnership_contacts').delete().eq('id', id);
       if (error) throw error;
       setContacts((prev) => prev.filter((c) => c.id !== id));
       toast('Demande de partenariat supprimée avec succès');
@@ -179,17 +179,17 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
     let active = true;
 
     const fetchHosts = async () => {
-      if (!supabase || !active) {
+      if (!tonssbase || !active) {
         setLoadingHosts(false);
         return;
       }
-      const { data, error } = await supabase
+      const { data, error } = await tonssbase
         .from('host_registrations')
         .select('*')
         .order('created_at', { ascending: false });
       if (!active) return;
       if (error) {
-        console.warn('Supabase host list error:', error);
+        console.warn('TonssBase host list error:', error);
       } else {
         setHosts(
           (data || []).map((r: any) => ({
@@ -209,17 +209,17 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
     };
 
     const fetchSubscribers = async () => {
-      if (!supabase || !active) {
+      if (!tonssbase || !active) {
         setLoadingSubscribers(false);
         return;
       }
-      const { data, error } = await supabase
+      const { data, error } = await tonssbase
         .from('newsletter_subscribers')
         .select('*')
         .order('subscribed_at', { ascending: false });
       if (!active) return;
       if (error) {
-        console.warn('Supabase subscribers list error:', error);
+        console.warn('TonssBase subscribers list error:', error);
       } else {
         setSubscribers(
           (data || []).map((r: any) => ({
@@ -235,17 +235,17 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
     };
 
     const fetchContacts = async () => {
-      if (!supabase || !active) {
+      if (!tonssbase || !active) {
         setLoadingContacts(false);
         return;
       }
-      const { data, error } = await supabase
+      const { data, error } = await tonssbase
         .from('partnership_contacts')
         .select('*')
         .order('submitted_at', { ascending: false });
       if (!active) return;
       if (error) {
-        console.warn('Supabase contacts list error:', error);
+        console.warn('TonssBase contacts list error:', error);
       } else {
         setContacts(
           (data || []).map((r: any) => ({
@@ -267,8 +267,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
     fetchSubscribers();
     fetchContacts();
 
-    const adminChannel = supabase
-      ? supabase
+    const adminChannel = tonssbase
+      ? tonssbase
           .channel(`admin_modal_${Math.random().toString(36).slice(2, 8)}`)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'host_registrations' }, fetchHosts)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'newsletter_subscribers' }, fetchSubscribers)
@@ -291,8 +291,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 
     return () => {
       active = false;
-      if (supabase && adminChannel) {
-        supabase.removeChannel(adminChannel);
+      if (tonssbase && adminChannel) {
+        tonssbase.removeChannel(adminChannel);
       }
       unsubApk();
       unsubStats();
@@ -348,7 +348,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
         return;
       }
     } catch {
-      // Continue to Supabase Auth if guard endpoint unreachable
+      // Continue to TonssBase Auth if guard endpoint unreachable
     }
 
     if (cleanEmail !== ADMIN_EMAIL.toLowerCase()) {
@@ -362,20 +362,20 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
       return;
     }
 
-    if (!supabase) {
-      setLoginError('Supabase n\'est pas configuré.');
+    if (!tonssbase) {
+      setLoginError('TonssBase n\'est pas configuré.');
       setLoggingIn(false);
       return;
     }
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await tonssbase.auth.signInWithPassword({
         email: cleanEmail,
         password: cleanPass,
       });
 
       if (error || !data.user || !isSuperAdminUser(data.user)) {
-        if (data?.user) await supabase.auth.signOut().catch(() => {});
+        if (data?.user) await tonssbase.auth.signOut().catch(() => {});
         const failRes = await fetch('/api/admin/auth-guard', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -392,10 +392,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
         return;
       }
 
-      // Check 2FA / MFA requirement if enrolled on Supabase Auth
-      const { data: mfaData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      // Check 2FA / MFA requirement if enrolled on TonssBase Auth
+      const { data: mfaData } = await tonssbase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (mfaData && mfaData.nextLevel === 'aal2' && mfaData.currentLevel !== 'aal2') {
-        const { data: factorsData } = await supabase.auth.mfa.listFactors();
+        const { data: factorsData } = await tonssbase.auth.mfa.listFactors();
         const totpFactor = factorsData?.totp?.[0];
         if (totpFactor) {
           setMfaFactorId(totpFactor.id);
@@ -414,8 +414,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
       setIsAuthenticated(true);
       setLoginError('');
     } catch (err: any) {
-      console.error('Supabase admin login error:', err);
-      setLoginError('Erreur de connexion à Supabase Auth.');
+      console.error('TonssBase admin login error:', err);
+      setLoginError('Erreur de connexion à TonssBase Auth.');
     } finally {
       setLoggingIn(false);
     }
@@ -423,11 +423,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 
   const handleVerifyMfa = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase || !mfaFactorId || !mfaCode.trim()) return;
+    if (!tonssbase || !mfaFactorId || !mfaCode.trim()) return;
     setLoggingIn(true);
     setLoginError('');
     try {
-      const { error } = await supabase.auth.mfa.challengeAndVerify({
+      const { error } = await tonssbase.auth.mfa.challengeAndVerify({
         factorId: mfaFactorId,
         code: mfaCode.trim(),
       });
@@ -456,8 +456,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
     setMfaCode('');
     setPasswordInput('');
     sessionStorage.removeItem('waaxtu_admin_auth');
-    if (supabase) {
-      await supabase.auth.signOut().catch(() => {});
+    if (tonssbase) {
+      await tonssbase.auth.signOut().catch(() => {});
     }
   };
 
@@ -473,11 +473,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
         fileName: `Waaxtu_v${adminVersion.trim()}.apk`,
         releaseDate: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
       });
-      setStatusMsg('✅ Version APK mise à jour avec succès dans Supabase !');
+      setStatusMsg('✅ Version APK mise à jour avec succès dans TonssBase !');
       toast('Version APK mise à jour avec succès !');
       setTimeout(() => setStatusMsg(''), 4000);
     } catch (e) {
-      setStatusMsg('❌ Erreur de sauvegarde Supabase.');
+      setStatusMsg('❌ Erreur de sauvegarde TonssBase.');
       toast('Erreur lors de la mise à jour de la version APK.', 'error');
     } finally {
       setSavingApk(false);

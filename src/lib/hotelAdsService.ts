@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { tonssbase } from './tonssbase';
 import { HotelAd, HotelAdCategory } from '../types';
 import { HOTEL_ADS } from '../data/hotelAdsData';
 
@@ -92,14 +92,14 @@ function mapHotelAdToRow(ad: Partial<HotelAd> & { id: string }, isNew = false): 
 }
 
 /**
- * Real-time listener for hotel ads from Supabase.
+ * Real-time listener for hotel ads from TonssBase.
  * Automatically seeds the database if empty on initial launch.
  */
 export function subscribeToHotelAds(
   callback: (ads: HotelAd[]) => void,
   options?: { includeInactive?: boolean }
 ) {
-  if (!supabase) {
+  if (!tonssbase) {
     const fallback = getCachedAds();
     callback(options?.includeInactive ? fallback : fallback.filter((a) => a.isActive !== false));
     return () => {};
@@ -109,9 +109,9 @@ export function subscribeToHotelAds(
   let hasSeeded = false;
 
   const fetchAndEmit = async () => {
-    if (!supabase || !active) return;
+    if (!tonssbase || !active) return;
     try {
-      const { data, error } = await supabase
+      const { data, error } = await tonssbase
         .from(TABLE_NAME)
         .select('*')
         .order('display_order', { ascending: true });
@@ -120,10 +120,10 @@ export function subscribeToHotelAds(
 
       if ((!data || data.length === 0) && !hasSeeded) {
         hasSeeded = true;
-        console.log('Hotel ads table is empty. Seeding default ads into Supabase...');
+        console.log('Hotel ads table is empty. Seeding default ads into TonssBase...');
         try {
           await seedDefaultHotelAds();
-          const { data: seededData } = await supabase
+          const { data: seededData } = await tonssbase
             .from(TABLE_NAME)
             .select('*')
             .order('display_order', { ascending: true });
@@ -132,7 +132,7 @@ export function subscribeToHotelAds(
           const filtered = options?.includeInactive ? list : list.filter((a) => a.isActive !== false);
           if (active) callback(filtered.length > 0 ? filtered : HOTEL_ADS);
         } catch (seedErr) {
-          console.warn('Error seeding default ads into Supabase:', seedErr);
+          console.warn('Error seeding default ads into TonssBase:', seedErr);
           const fallback = getCachedAds();
           if (active) {
             callback(options?.includeInactive ? fallback : fallback.filter((a) => a.isActive !== false));
@@ -147,7 +147,7 @@ export function subscribeToHotelAds(
       const filtered = options?.includeInactive ? list : list.filter((a) => a.isActive !== false);
       if (active) callback(filtered.length > 0 ? filtered : HOTEL_ADS);
     } catch (err) {
-      console.warn('Supabase hotel ads fetch error, using cache/fallback:', err);
+      console.warn('TonssBase hotel ads fetch error, using cache/fallback:', err);
       const fallback = getCachedAds();
       if (active) {
         callback(options?.includeInactive ? fallback : fallback.filter((a) => a.isActive !== false));
@@ -157,7 +157,7 @@ export function subscribeToHotelAds(
 
   fetchAndEmit();
 
-  const channel = supabase
+  const channel = tonssbase
     .channel(`hotel_ads_${Math.random().toString(36).slice(2, 8)}`)
     .on(
       'postgres_changes',
@@ -170,15 +170,15 @@ export function subscribeToHotelAds(
 
   return () => {
     active = false;
-    supabase.removeChannel(channel);
+    tonssbase.removeChannel(channel);
   };
 }
 
 /**
- * Seed Supabase with initial default ads
+ * Seed TonssBase with initial default ads
  */
 export async function seedDefaultHotelAds(): Promise<void> {
-  if (!supabase) return;
+  if (!tonssbase) return;
   const rows = HOTEL_ADS.map((ad, index) =>
     mapHotelAdToRow(
       {
@@ -189,16 +189,16 @@ export async function seedDefaultHotelAds(): Promise<void> {
       true
     )
   );
-  const { error } = await supabase.from(TABLE_NAME).upsert(rows, { onConflict: 'id' });
+  const { error } = await tonssbase.from(TABLE_NAME).upsert(rows, { onConflict: 'id' });
   if (error) throw error;
 }
 
 /**
- * Reset all ads in Supabase back to the original demo ads
+ * Reset all ads in TonssBase back to the original demo ads
  */
 export async function resetHotelAdsToDefault(): Promise<void> {
-  if (!supabase) return;
-  const { error: deleteError } = await supabase.from(TABLE_NAME).delete().neq('id', '');
+  if (!tonssbase) return;
+  const { error: deleteError } = await tonssbase.from(TABLE_NAME).delete().neq('id', '');
   if (deleteError) throw deleteError;
   await seedDefaultHotelAds();
 }
@@ -207,7 +207,7 @@ export async function resetHotelAdsToDefault(): Promise<void> {
  * Create or save a new hotel ad
  */
 export async function saveHotelAd(ad: Partial<HotelAd> & { name: string }): Promise<string> {
-  if (!supabase) throw new Error('Supabase non configuré');
+  if (!tonssbase) throw new Error('TonssBase non configuré');
   const adId = ad.id || `ad-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
   const row = mapHotelAdToRow(
     {
@@ -219,7 +219,7 @@ export async function saveHotelAd(ad: Partial<HotelAd> & { name: string }): Prom
     !ad.id
   );
 
-  const { error } = await supabase.from(TABLE_NAME).upsert(row, { onConflict: 'id' });
+  const { error } = await tonssbase.from(TABLE_NAME).upsert(row, { onConflict: 'id' });
   if (error) throw error;
   return adId;
 }
@@ -228,9 +228,9 @@ export async function saveHotelAd(ad: Partial<HotelAd> & { name: string }): Prom
  * Update an existing hotel ad
  */
 export async function updateHotelAd(adId: string, updates: Partial<HotelAd>): Promise<void> {
-  if (!supabase) throw new Error('Supabase non configuré');
+  if (!tonssbase) throw new Error('TonssBase non configuré');
   const row = mapHotelAdToRow({ ...updates, id: adId }, false);
-  const { error } = await supabase.from(TABLE_NAME).update(row).eq('id', adId);
+  const { error } = await tonssbase.from(TABLE_NAME).update(row).eq('id', adId);
   if (error) throw error;
 }
 
@@ -249,10 +249,10 @@ export async function toggleHotelAdFeatured(adId: string, currentIsFeatured: boo
 }
 
 /**
- * Delete an ad from Supabase
+ * Delete an ad from TonssBase
  */
 export async function deleteHotelAd(adId: string): Promise<void> {
-  if (!supabase) throw new Error('Supabase non configuré');
-  const { error } = await supabase.from(TABLE_NAME).delete().eq('id', adId);
+  if (!tonssbase) throw new Error('TonssBase non configuré');
+  const { error } = await tonssbase.from(TABLE_NAME).delete().eq('id', adId);
   if (error) throw error;
 }

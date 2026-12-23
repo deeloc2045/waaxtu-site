@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Smartphone, CheckCircle2, ShieldCheck, Download, Database, RefreshCw, Globe, ExternalLink } from 'lucide-react';
-import { subscribeToApkInfo, trackApkDownload, updateApkReleaseInfo, ApkReleaseInfo, DEFAULT_APK_RELEASE, ADMIN_UID, PROJECT_NAME } from '../lib/supabase';
+import { subscribeToApkInfo, trackApkDownload, updateApkReleaseInfo, ApkReleaseInfo, DEFAULT_APK_RELEASE, ADMIN_UID, PROJECT_NAME } from '../lib/tonssbase';
 import { useSEO } from '../hooks/useSEO';
 import { useToast } from '../contexts/ToastContext';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -103,7 +103,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
       setDownloadSuccess(true);
       toast('Téléchargement de l\'APK lancé !');
 
-      // Increment download counter in Supabase without blocking the download gesture
+      // Increment download counter in TonssBase without blocking the download gesture
       trackApkDownload().catch((err) => {
         console.warn('Download counter update skipped:', err);
       });
@@ -126,10 +126,10 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
         fileName: `Waaxtu_Senegal_v${adminVersion.trim() || apkInfo.version}.apk`,
         releaseDate: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
       });
-      setAdminMessage('✅ Mises à jour enregistrées en temps réel dans Supabase !');
+      setAdminMessage('✅ Mises à jour enregistrées en temps réel dans TonssBase !');
       setTimeout(() => setAdminMessage(''), 4000);
     } catch (err) {
-      setAdminMessage('❌ Erreur lors de la mise à jour Supabase.');
+      setAdminMessage('❌ Erreur lors de la mise à jour TonssBase.');
     } finally {
       setAdminSaving(false);
     }

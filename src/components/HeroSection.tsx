@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Smartphone, CheckCircle, ShieldCheck, Zap, QrCode, ArrowRight, Sparkles, MapPin, Clock, CreditCard, Bell, Globe, Download } from 'lucide-react';
 import { Language, DurationOption, ABTestVariant } from '../types';
 import { LOCALES, SAMPLE_LISTINGS, AB_TEST_VARIANTS } from '../data/content';
-import { subscribeToApkInfo, ApkReleaseInfo, DEFAULT_APK_RELEASE } from '../lib/supabase';
+import { subscribeToApkInfo, ApkReleaseInfo, DEFAULT_APK_RELEASE } from '../lib/tonssbase';
 
 import logoWave from '../assets/logo-wave.svg';
 import logoOrangeMoney from '../assets/logo-orange-money.svg';

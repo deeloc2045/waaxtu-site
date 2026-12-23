@@ -212,32 +212,28 @@ async function writeAuditLog(entry: {
   user_agent?: string;
   details?: Record<string, any>;
 }) {
-  const supabaseUrl = (
+  const tonssbaseUrl = (
     process.env.TONSSBASE_URL ||
     process.env.VITE_TONSSBASE_URL ||
     process.env.NEXT_PUBLIC_TONSSBASE_URL ||
-    process.env.VITE_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
     ''
   ).trim();
-  const supabaseKey = (
+  const tonssbaseKey = (
     process.env.TONSSBASE_SECRET_KEY ||
-    process.env.SUPABASE_SECRET_KEY ||
     process.env.TONSSBASE_ANON_KEY ||
     process.env.VITE_TONSSBASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_TONSSBASE_ANON_KEY ||
-    process.env.VITE_SUPABASE_ANON_KEY ||
     ''
   ).trim();
-  if (!supabaseUrl || !supabaseKey) return;
+  if (!tonssbaseUrl || !tonssbaseKey) return;
 
   try {
-    await fetch(`${supabaseUrl}/rest/v1/audit_logs`, {
+    await fetch(`${tonssbaseUrl}/rest/v1/audit_logs`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`,
+        apikey: tonssbaseKey,
+        Authorization: `Bearer ${tonssbaseKey}`,
         Prefer: 'return=minimal',
       },
       body: JSON.stringify(entry),
@@ -260,8 +256,6 @@ async function requireAdminRequest(req: express.Request, res: express.Response, 
     process.env.TONSSBASE_URL ||
     process.env.VITE_TONSSBASE_URL ||
     process.env.NEXT_PUBLIC_TONSSBASE_URL ||
-    process.env.VITE_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
     ''
   ).trim();
   const tonssbaseAnonKey = (
@@ -269,8 +263,6 @@ async function requireAdminRequest(req: express.Request, res: express.Response, 
     process.env.TONSSBASE_PUBLISHABLE_KEY ||
     process.env.VITE_TONSSBASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_TONSSBASE_ANON_KEY ||
-    process.env.VITE_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_PUBLISHABLE_KEY ||
     ''
   ).trim();
 

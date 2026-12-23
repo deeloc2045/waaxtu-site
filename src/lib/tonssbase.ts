@@ -2,25 +2,29 @@ import { createTonssbaseClient, type TonssBaseClient } from '@tonssbase/tonssbas
 
 export const ADMIN_UID = 'e6224cec-fc0a-40f1-888c-7180f44186ff';
 export const ADMIN_EMAIL = 'deeloc2045@gmail.com';
-export const PROJECT_NAME = 'Waaxtu Sénégal (TonssBase Self-Hosted)';
-export const STORAGE_BUCKET = import.meta.env.VITE_SUPABASE_STORAGE_BUCKET || 'waaxtu-media';
+export const PROJECT_NAME = 'Waaxtu Sénégal (TonssBase)';
+export const STORAGE_BUCKET = import.meta.env.VITE_TONSSBASE_STORAGE_BUCKET || 'waaxtu-media';
 
-const supabaseUrl = (import.meta.env.VITE_TONSSBASE_URL || import.meta.env.VITE_SUPABASE_URL || '').trim();
-const supabaseAnonKey = (import.meta.env.VITE_TONSSBASE_ANON_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+const tonssbaseUrl = (import.meta.env.VITE_TONSSBASE_URL || '').trim();
+const tonssbaseAnonKey = (import.meta.env.VITE_TONSSBASE_ANON_KEY || '').trim();
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+export const isTonssbaseConfigured = Boolean(tonssbaseUrl && tonssbaseAnonKey);
 
 export function isSuperAdminUser(user: any): boolean {
   if (!user) return false;
   const role = user?.app_metadata?.role;
   const email = String(user?.email || '').toLowerCase();
-  return role === 'super_admin' || (email === ADMIN_EMAIL.toLowerCase() && user?.id === ADMIN_UID) || email === ADMIN_EMAIL.toLowerCase();
+  return (
+    role === 'super_admin' ||
+    (email === ADMIN_EMAIL.toLowerCase() && user?.id === ADMIN_UID) ||
+    email === ADMIN_EMAIL.toLowerCase()
+  );
 }
 
 export async function getAdminAccessToken(): Promise<string | null> {
-  if (!supabase) return null;
+  if (!tonssbase) return null;
   try {
-    const { data } = await supabase.auth.getSession();
+    const { data } = await tonssbase.auth.getSession();
     const session = data?.session;
     if (!session || !isSuperAdminUser(session.user)) return null;
     return session.access_token;
@@ -29,8 +33,8 @@ export async function getAdminAccessToken(): Promise<string | null> {
   }
 }
 
-export const supabase: TonssBaseClient | null = isSupabaseConfigured
-  ? createTonssbaseClient(supabaseUrl, supabaseAnonKey, {
+export const tonssbase: TonssBaseClient | null = isTonssbaseConfigured
+  ? createTonssbaseClient(tonssbaseUrl, tonssbaseAnonKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
@@ -43,9 +47,9 @@ export const supabase: TonssBaseClient | null = isSupabaseConfigured
     })
   : null;
 
-if (!isSupabaseConfigured) {
+if (!isTonssbaseConfigured) {
   console.warn(
-    '[Supabase] VITE_SUPABASE_URL ou VITE_SUPABASE_ANON_KEY manquant. Mode fallback local activé.'
+    '[TonssBase] VITE_TONSSBASE_URL ou VITE_TONSSBASE_ANON_KEY manquant. Mode fallback local activé.'
   );
 }
 
@@ -62,7 +66,7 @@ export function fileToDataUrl(file: File | Blob): Promise<string> {
 }
 
 /**
- * Uploads a File or Blob to self-hosted Supabase Storage bucket (`waaxtu-media`).
+ * Uploads a File or Blob to TonssBase Storage bucket (`waaxtu-media`).
  * Falls back gracefully to a Base64 Data URL if Storage is unavailable.
  */
 export async function uploadFileToStorage(
@@ -70,7 +74,7 @@ export async function uploadFileToStorage(
   folderName: string = 'uploads',
   customFilename?: string
 ): Promise<string> {
-  if (!supabase) {
+  if (!tonssbase) {
     return await fileToDataUrl(file);
   }
 
@@ -79,7 +83,7 @@ export async function uploadFileToStorage(
     const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storagePath = `${folderName}/${safeName}`;
 
-    const { error } = await supabase.storage
+    const { error } = await tonssbase.storage
       .from(STORAGE_BUCKET)
       .upload(storagePath, file, {
         cacheControl: '3600',
@@ -90,14 +94,14 @@ export async function uploadFileToStorage(
       throw error;
     }
 
-    const { data: publicUrlData } = supabase.storage
+    const { data: publicUrlData } = tonssbase.storage
       .from(STORAGE_BUCKET)
       .getPublicUrl(storagePath);
 
     return publicUrlData.publicUrl;
   } catch (error: any) {
     console.warn(
-      `Supabase Storage upload fallback (${STORAGE_BUCKET}):`,
+      `TonssBase Storage upload fallback (${STORAGE_BUCKET}):`,
       error?.message || error
     );
     return await fileToDataUrl(file);
@@ -155,9 +159,9 @@ function mapApkRow(row: any): ApkReleaseInfo {
 }
 
 export async function getApkReleaseInfo(): Promise<ApkReleaseInfo> {
-  if (!supabase) return DEFAULT_APK_RELEASE;
+  if (!tonssbase) return DEFAULT_APK_RELEASE;
   try {
-    const { data, error } = await supabase
+    const { data, error } = await tonssbase
       .from('app_downloads')
       .select('*')
       .eq('id', 'apk_latest')
@@ -166,7 +170,7 @@ export async function getApkReleaseInfo(): Promise<ApkReleaseInfo> {
     if (error) throw error;
     if (data) return mapApkRow(data);
 
-    await supabase.from('app_downloads').upsert({
+    await tonssbase.from('app_downloads').upsert({
       id: 'apk_latest',
       version: DEFAULT_APK_RELEASE.version,
       build_number: DEFAULT_APK_RELEASE.buildNumber,
@@ -182,13 +186,13 @@ export async function getApkReleaseInfo(): Promise<ApkReleaseInfo> {
     });
     return DEFAULT_APK_RELEASE;
   } catch (err) {
-    console.warn('Supabase APK read warning, fallback to default release:', err);
+    console.warn('TonssBase APK read warning, fallback to default release:', err);
     return DEFAULT_APK_RELEASE;
   }
 }
 
 export function subscribeToApkInfo(callback: (info: ApkReleaseInfo) => void) {
-  if (!supabase) {
+  if (!tonssbase) {
     callback(DEFAULT_APK_RELEASE);
     return () => {};
   }
@@ -199,7 +203,7 @@ export function subscribeToApkInfo(callback: (info: ApkReleaseInfo) => void) {
     if (active) callback(info);
   });
 
-  const channel = supabase
+  const channel = tonssbase
     .channel(`apk_latest_${Math.random().toString(36).slice(2, 8)}`)
     .on(
       'postgres_changes',
@@ -219,26 +223,26 @@ export function subscribeToApkInfo(callback: (info: ApkReleaseInfo) => void) {
 
   return () => {
     active = false;
-    supabase.removeChannel(channel);
+    tonssbase.removeChannel(channel);
   };
 }
 
 export async function trackApkDownload(): Promise<number> {
-  if (!supabase) return DEFAULT_APK_RELEASE.totalDownloads + 1;
+  if (!tonssbase) return DEFAULT_APK_RELEASE.totalDownloads + 1;
   try {
-    const { data, error } = await supabase.rpc('increment_apk_downloads', {
+    const { data, error } = await tonssbase.rpc('increment_apk_downloads', {
       row_id: 'apk_latest',
     });
     if (error) throw error;
     return typeof data === 'number' ? data : DEFAULT_APK_RELEASE.totalDownloads + 1;
   } catch (err) {
-    console.warn('Could not update Supabase download counter:', err);
+    console.warn('Could not update TonssBase download counter:', err);
     return DEFAULT_APK_RELEASE.totalDownloads + 1;
   }
 }
 
 export async function updateApkReleaseInfo(newInfo: Partial<ApkReleaseInfo>): Promise<void> {
-  if (!supabase) throw new Error('Supabase non configuré');
+  if (!tonssbase) throw new Error('TonssBase non configuré');
 
   const updatePayload: Record<string, any> = {
     id: 'apk_latest',
@@ -257,18 +261,18 @@ export async function updateApkReleaseInfo(newInfo: Partial<ApkReleaseInfo>): Pr
   if (newInfo.sha256 !== undefined) updatePayload.sha256 = newInfo.sha256;
   if (newInfo.isLatest !== undefined) updatePayload.is_latest = newInfo.isLatest;
 
-  const { error } = await supabase
+  const { error } = await tonssbase
     .from('app_downloads')
     .upsert(updatePayload, { onConflict: 'id' });
 
   if (error) {
-    console.error('Error updating APK release info in Supabase:', error);
+    console.error('Error updating APK release info in TonssBase:', error);
     throw error;
   }
 }
 
 export async function trackSiteVisit(): Promise<void> {
-  if (!supabase) return;
+  if (!tonssbase) return;
   try {
     const hasVisited = localStorage.getItem('waaxtu_has_visited');
     const isUnique = !hasVisited;
@@ -277,7 +281,7 @@ export async function trackSiteVisit(): Promise<void> {
       localStorage.setItem('waaxtu_has_visited', 'true');
     }
 
-    const { error } = await supabase.rpc('increment_site_visits', {
+    const { error } = await tonssbase.rpc('increment_site_visits', {
       is_unique: isUnique,
     });
     if (error) throw error;
@@ -302,14 +306,14 @@ function mapStatsRow(row: any): SiteStats {
 }
 
 export function subscribeToSiteStats(callback: (stats: SiteStats) => void) {
-  if (!supabase) {
+  if (!tonssbase) {
     callback({ totalVisits: 0, uniqueVisitors: 0 });
     return () => {};
   }
 
   let active = true;
 
-  supabase
+  tonssbase
     .from('site_stats')
     .select('*')
     .eq('id', 'global')
@@ -317,14 +321,14 @@ export function subscribeToSiteStats(callback: (stats: SiteStats) => void) {
     .then(({ data, error }) => {
       if (!active) return;
       if (error) {
-        console.warn('Supabase site stats read error:', error);
+        console.warn('TonssBase site stats read error:', error);
         callback({ totalVisits: 0, uniqueVisitors: 0 });
       } else {
         callback(mapStatsRow(data));
       }
     });
 
-  const channel = supabase
+  const channel = tonssbase
     .channel(`site_stats_${Math.random().toString(36).slice(2, 8)}`)
     .on(
       'postgres_changes',
@@ -344,6 +348,6 @@ export function subscribeToSiteStats(callback: (stats: SiteStats) => void) {
 
   return () => {
     active = false;
-    supabase.removeChannel(channel);
+    tonssbase.removeChannel(channel);
   };
 }
