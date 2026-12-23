@@ -172,7 +172,7 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
 -- ============================================================================
 UPDATE auth.users
 SET raw_app_meta_data = COALESCE(raw_app_meta_data, '{}'::jsonb) || '{"role": "super_admin"}'::jsonb
-WHERE email = 'deeloc2045@gmail.com';
+WHERE id = 'd084405b-cbe9-4179-aa36-5498dc61769e' OR email = 'deeloc2045@gmail.com';
 
 -- Fonction helper RLS pour vérifier le rôle super_admin
 CREATE OR REPLACE FUNCTION public.is_super_admin()
@@ -183,6 +183,7 @@ SECURITY DEFINER
 AS $$
   SELECT COALESCE(
     (auth.jwt() -> 'app_metadata' ->> 'role') = 'super_admin'
+    OR auth.uid() = 'd084405b-cbe9-4179-aa36-5498dc61769e'
     OR auth.email() = 'deeloc2045@gmail.com',
     false
   );

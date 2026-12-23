@@ -1,6 +1,6 @@
 import { createTonssbaseClient, type TonssBaseClient } from '@tonssbase/tonssbase-js';
 
-export const ADMIN_UID = 'e6224cec-fc0a-40f1-888c-7180f44186ff';
+export const ADMIN_UID = 'd084405b-cbe9-4179-aa36-5498dc61769e';
 export const ADMIN_EMAIL = 'deeloc2045@gmail.com';
 export const PROJECT_NAME = 'Waaxtu Sénégal (TonssBase)';
 export const STORAGE_BUCKET = import.meta.env.VITE_TONSSBASE_STORAGE_BUCKET || 'waaxtu-media';

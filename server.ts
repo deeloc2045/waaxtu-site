@@ -286,7 +286,11 @@ async function requireAdminRequest(req: express.Request, res: express.Response, 
     const role = (user as any)?.app_metadata?.role;
     const email = String(user?.email || '').toLowerCase();
 
-    if (role !== 'super_admin' && email !== 'deeloc2045@gmail.com') {
+    if (
+      role !== 'super_admin' &&
+      user?.id !== 'd084405b-cbe9-4179-aa36-5498dc61769e' &&
+      email !== 'deeloc2045@gmail.com'
+    ) {
       return res.status(403).json({ success: false, message: 'Privilèges super_admin requis.' });
     }
 
