@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import dns from 'node:dns';
 import dotenv from 'dotenv';
+import { getTonssbaseUser } from '@tonssbase/server';
 
 // Prefer IPv4 in Docker/Coolify containers to prevent SMTP IPv6 connection timeouts
 dns.setDefaultResultOrder('ipv4first');
@@ -212,6 +213,7 @@ async function writeAuditLog(entry: {
   details?: Record<string, any>;
 }) {
   const supabaseUrl = (
+    process.env.TONSSBASE_URL ||
     process.env.VITE_TONSSBASE_URL ||
     process.env.NEXT_PUBLIC_TONSSBASE_URL ||
     process.env.VITE_SUPABASE_URL ||
@@ -219,7 +221,9 @@ async function writeAuditLog(entry: {
     ''
   ).trim();
   const supabaseKey = (
+    process.env.TONSSBASE_SECRET_KEY ||
     process.env.SUPABASE_SECRET_KEY ||
+    process.env.TONSSBASE_ANON_KEY ||
     process.env.VITE_TONSSBASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_TONSSBASE_ANON_KEY ||
     process.env.VITE_SUPABASE_ANON_KEY ||
@@ -243,7 +247,7 @@ async function writeAuditLog(entry: {
   }
 }
 
-// Middleware to protect admin/internal API endpoints with real Supabase JWT verification
+// Middleware to protect admin/internal API endpoints with @tonssbase/server JWT verification
 async function requireAdminRequest(req: express.Request, res: express.Response, next: express.NextFunction) {
   const authHeader = String(req.headers.authorization || '');
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
@@ -252,14 +256,17 @@ async function requireAdminRequest(req: express.Request, res: express.Response, 
     return res.status(403).json({ success: false, message: 'Accès refusé.' });
   }
 
-  const supabaseUrl = (
+  const tonssbaseUrl = (
+    process.env.TONSSBASE_URL ||
     process.env.VITE_TONSSBASE_URL ||
     process.env.NEXT_PUBLIC_TONSSBASE_URL ||
     process.env.VITE_SUPABASE_URL ||
     process.env.SUPABASE_URL ||
     ''
   ).trim();
-  const supabaseAnonKey = (
+  const tonssbaseAnonKey = (
+    process.env.TONSSBASE_ANON_KEY ||
+    process.env.TONSSBASE_PUBLISHABLE_KEY ||
     process.env.VITE_TONSSBASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_TONSSBASE_ANON_KEY ||
     process.env.VITE_SUPABASE_ANON_KEY ||
@@ -267,24 +274,24 @@ async function requireAdminRequest(req: express.Request, res: express.Response, 
     ''
   ).trim();
 
-  if (!supabaseUrl || !supabaseAnonKey) {
+  if (!tonssbaseUrl || !tonssbaseAnonKey) {
     return res.status(403).json({ success: false, message: 'Accès refusé.' });
   }
 
   try {
-    const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
-      headers: {
-        apikey: supabaseAnonKey,
-        Authorization: `Bearer ${token}`,
-      },
+    const webReq = new Request(`${tonssbaseUrl}/auth/v1/user`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const { user, error } = await getTonssbaseUser(webReq, {
+      url: tonssbaseUrl,
+      publishableKey: tonssbaseAnonKey,
     });
 
-    if (!userRes.ok) {
+    if (error || !user) {
       return res.status(403).json({ success: false, message: 'Session administrateur invalide.' });
     }
 
-    const user: any = await userRes.json();
-    const role = user?.app_metadata?.role;
+    const role = (user as any)?.app_metadata?.role;
     const email = String(user?.email || '').toLowerCase();
 
     if (role !== 'super_admin' && email !== 'deeloc2045@gmail.com') {
